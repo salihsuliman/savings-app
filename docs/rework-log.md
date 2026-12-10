@@ -169,6 +169,15 @@ One entry per phase: what was built, what was checked, anything deferred.
    - Run `! supabase secrets set ENDUTE_WEBHOOK_SECRET=whsec_…`.
    - Send a test event from the portal. A `webhook.test` row should appear in `webhook_events`.
 
+**Sandbox result (10 Dec 2026)**
+
+`verify:sync` on the linked project after the Endute Sandbox Bank was linked: **0 failed, 0 warnings**.
+
+- Three accounts: savings (71 transactions), credit card (942), current (886). Each has a balance and 703 to 730 days of history.
+- Card purchases are negative (3% of card rows positive, which are repayments and refunds).
+- After a further sync: same counts and no possible duplicates.
+- A full first sync takes a few seconds. While it runs, `verify:sync` shows `running 1`.
+
 **Notes and assumptions**
 
 - Endute's account record doesn't say which connection it belongs to. Accounts are matched to connections by institution name, which is fine with one connection per bank.
