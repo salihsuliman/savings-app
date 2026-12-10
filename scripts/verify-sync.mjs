@@ -17,16 +17,42 @@ try {
   );
 } catch (e) {
   console.error(`Could not query the ${target.slice(2)} database.`);
-  console.error(String(e.stderr ?? e.message).split('\n').slice(0, 3).join('\n'));
+  console.error(
+    String(e.stderr ?? e.message)
+      .split('\n')
+      .slice(0, 3)
+      .join('\n'),
+  );
   process.exit(2);
 }
-const h = JSON.parse(raw.slice(raw.indexOf('{'))).rows[0].h;
+// The CLI prints a plain array of rows in a normal terminal, but wraps them as
+// { boundary, rows, warning } when it detects an AI agent. Accept both.
+function parseRows(text) {
+  const starts = [text.indexOf('['), text.indexOf('{')].filter((i) => i >= 0);
+  if (starts.length === 0) throw new Error('No JSON in supabase output.');
+  const parsed = JSON.parse(text.slice(Math.min(...starts)));
+  const rows = Array.isArray(parsed) ? parsed : parsed.rows;
+  if (!Array.isArray(rows) || rows.length === 0)
+    throw new Error('Unexpected supabase output shape.');
+  return rows;
+}
+let h = parseRows(raw)[0].h;
+if (typeof h === 'string') h = JSON.parse(h);
+if (!h || !Array.isArray(h.accounts)) {
+  console.error('sync_health() returned an unexpected shape. Is the Phase 2 migration applied?');
+  process.exit(2);
+}
 
 const results = [];
 const check = (level, ok, label, hint = '') =>
   results.push({ level: ok ? 'PASS' : level, label, hint: ok ? '' : hint });
 
-check('FAIL', h.owner_set, 'A bank owner is set', 'Sign in to the app once, then run a manual sync.');
+check(
+  'FAIL',
+  h.owner_set,
+  'A bank owner is set',
+  'Sign in to the app once, then run a manual sync.',
+);
 check(
   'FAIL',
   h.last_success_hours_ago !== null && h.last_success_hours_ago <= 3,
@@ -44,11 +70,21 @@ check(
 const visible = h.accounts.filter((a) => !a.hidden);
 check('FAIL', visible.length > 0, `Visible accounts: ${visible.length}`, 'No accounts synced yet.');
 const mixed = visible.some((a) => a.sandbox) && visible.some((a) => !a.sandbox);
-check('WARN', !mixed, 'No sandbox accounts mixed in with real ones', 'Unlink the sandbox bank in Endute.');
+check(
+  'WARN',
+  !mixed,
+  'No sandbox accounts mixed in with real ones',
+  'Unlink the sandbox bank in Endute.',
+);
 
 for (const a of visible) {
   const tag = `Account ${a.n} (${a.kind})`;
-  check('FAIL', a.booked > 0, `${tag}: ${a.booked} booked, ${a.pending} pending`, 'No transactions synced.');
+  check(
+    'FAIL',
+    a.booked > 0,
+    `${tag}: ${a.booked} booked, ${a.pending} pending`,
+    'No transactions synced.',
+  );
   check(
     'WARN',
     a.has_balance && a.balance_age_hours !== null && a.balance_age_hours <= 24,
@@ -64,8 +100,18 @@ for (const a of visible) {
       `Most rows are positive: set amount_sign = ${-a.amount_sign} for this account, then resync.`,
     );
   }
-  check('FAIL', a.non_negative_spend === 0, `${tag}: no spend rows with amount ≥ 0`, 'Classification bug.');
-  check('WARN', a.stale_pending === 0, `${tag}: no pending rows older than 10 days`, `${a.stale_pending} stale.`);
+  check(
+    'FAIL',
+    a.non_negative_spend === 0,
+    `${tag}: no spend rows with amount ≥ 0`,
+    'Classification bug.',
+  );
+  check(
+    'WARN',
+    a.stale_pending === 0,
+    `${tag}: no pending rows older than 10 days`,
+    `${a.stale_pending} stale.`,
+  );
   check(
     'WARN',
     a.possible_dupes === 0,
@@ -82,7 +128,11 @@ for (const a of visible) {
 const runs = h.runs_24h ?? {};
 results.push({
   level: 'INFO',
-  label: `Sync runs in the last 24 h: ${Object.entries(runs).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}`,
+  label: `Sync runs in the last 24 h: ${
+    Object.entries(runs)
+      .map(([k, v]) => `${k} ${v}`)
+      .join(', ') || 'none'
+  }`,
   hint: '',
 });
 
@@ -92,5 +142,7 @@ for (const r of results) {
 const fails = results.filter((r) => r.level === 'FAIL').length;
 const warns = results.filter((r) => r.level === 'WARN').length;
 console.log(`\n${fails} failed, ${warns} warnings (${target.slice(2)} database)`);
-console.log('Also compare each balance in the app with your banking app; this script never shows them.');
+console.log(
+  'Also compare each balance in the app with your banking app; this script never shows them.',
+);
 process.exit(fails > 0 ? 1 : 0);
