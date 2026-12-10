@@ -1,0 +1,14 @@
+appId: com.expo.plaid.rework
+tags:
+  - smoke
+  - phase0
+---
+- launchApp:
+    clearState: true
+    stopApp: true
+- runFlow: _open-dev-bundle.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'home-screen|setup-screen'
+    timeout: 90000
+- takeScreenshot: smoke

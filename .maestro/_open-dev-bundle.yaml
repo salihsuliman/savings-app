@@ -1,0 +1,43 @@
+# Shared step: point the dev build at the local Metro bundler.
+# The dev launcher is Expo's UI, not ours, so its elements are matched by text.
+appId: com.expo.plaid.rework
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - openLink: ${DEV_URL}
+      # iOS asks before opening a custom-scheme link (system dialog).
+      - extendedWaitUntil:
+          visible: 'Open'
+          timeout: 8000
+          optional: true
+      - tapOn:
+          text: 'Open'
+          optional: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      # Maestro's openLink drops the dev-client link on Android, so use the launcher's URL field.
+      - tapOn: 'http://'
+      - inputText: 'http://127.0.0.1:8081'
+      - hideKeyboard
+      - tapOn: 'Connect'
+# First launch after clearState shows the dev-client "developer menu" sheet over the app.
+# iOS closes it with an "xmark" button, Android with "Continue".
+- extendedWaitUntil:
+    visible: 'Continue|Close|Nothing here yet.*|Setup needed'
+    timeout: 90000
+- tapOn:
+    id: 'xmark'
+    optional: true
+- tapOn:
+    text: 'Continue'
+    optional: true
+# On Android "Continue" leaves the developer menu itself open; Back closes it.
+- runFlow:
+    when:
+      visible: 'Go home'
+    commands:
+      - back
