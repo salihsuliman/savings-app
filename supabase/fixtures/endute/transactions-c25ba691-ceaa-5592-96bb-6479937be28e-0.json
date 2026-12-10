@@ -1,0 +1,56 @@
+{
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "id": "bfb922f7-0053-548f-ad77-b009ae5017e2",
+      "booking_date": "2026-12-05",
+      "value_date": "2026-12-05",
+      "amount": "250.00",
+      "currency": "GBP",
+      "description": "FROM EVERYDAY CURRENT",
+      "counterparty": "Everyday Current",
+      "enrichment": {
+        "merchant_name": null,
+        "category": "Transfers",
+        "brand_domain": null,
+        "confidence": null,
+        "source": null
+      },
+      "sandbox": true,
+      "upstream_transaction_id": "UPD40618E6-8",
+      "merchant_category_code": null,
+      "bank_transaction_code": null,
+      "proprietary_bank_transaction_code": null,
+      "end_to_end_id": null,
+      "mandate_id": null,
+      "entry_reference": null,
+      "pending": false
+    },
+    {
+      "id": "f9381b08-f3b0-5a6f-b244-c498122652da",
+      "booking_date": "2026-12-01",
+      "value_date": "2026-12-01",
+      "amount": "4.12",
+      "currency": "GBP",
+      "description": "INTEREST PAID",
+      "counterparty": null,
+      "enrichment": {
+        "merchant_name": null,
+        "category": "Income",
+        "brand_domain": null,
+        "confidence": null,
+        "source": null
+      },
+      "sandbox": true,
+      "upstream_transaction_id": "UP72125F8E-7",
+      "merchant_category_code": null,
+      "bank_transaction_code": null,
+      "proprietary_bank_transaction_code": null,
+      "end_to_end_id": null,
+      "mandate_id": null,
+      "entry_reference": null,
+      "pending": false
+    }
+  ]
+}

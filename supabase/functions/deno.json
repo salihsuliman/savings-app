@@ -1,5 +1,20 @@
 {
-  "compilerOptions": { "strict": true, "lib": ["deno.ns", "deno.unstable", "dom", "esnext"] },
-  "imports": { "@std/assert": "jsr:@std/assert@1" },
-  "fmt": { "singleQuote": true, "lineWidth": 100 }
+  "compilerOptions": {
+    "strict": true,
+    "lib": [
+      "deno.ns",
+      "deno.unstable",
+      "dom",
+      "esnext"
+    ]
+  },
+  "imports": {
+    "@std/assert": "jsr:@std/assert@1",
+    "zod": "npm:zod@^4",
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@^2.120.0"
+  },
+  "fmt": {
+    "singleQuote": true,
+    "lineWidth": 100
+  }
 }

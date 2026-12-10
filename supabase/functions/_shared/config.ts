@@ -18,6 +18,10 @@ export type ServerConfig = {
   enduteWebhookSecret: string | null;
   anthropicApiKey: string | null;
   categoriseModel: string;
+  /** Shared secret pg_cron sends to sync-endute (x-sync-secret). */
+  syncCronSecret: string | null;
+  /** Local development only: serve synthetic fixtures when the Endute key isn't set. */
+  useFixtures: boolean;
   features: FeatureFlags;
 };
 
@@ -45,6 +49,8 @@ export function loadConfig(get: EnvGetter = (n) => Deno.env.get(n)): ServerConfi
     enduteWebhookSecret,
     anthropicApiKey,
     categoriseModel: read(get, 'CATEGORISE_MODEL') ?? DEFAULT_CATEGORISE_MODEL,
+    syncCronSecret: read(get, 'SYNC_CRON_SECRET'),
+    useFixtures: get('ENDUTE_USE_FIXTURES') === 'true' && enduteApiKey === null,
     features: {
       bankSync: enduteApiKey !== null,
       // A webhook is only useful when bank sync can actually run.

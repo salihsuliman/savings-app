@@ -54,11 +54,15 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "test": "jest",
-    "test:functions": "deno test --allow-env --config supabase/functions/deno.json supabase/functions",
+    "test:functions": "deno test --allow-env --allow-read --config supabase/functions/deno.json supabase/functions",
     "check:env": "node scripts/check-env.mjs",
     "check": "npm run typecheck && npm run lint && npm test && npm run test:functions",
     "db:types": "supabase gen types typescript --local --schema public > src/lib/database.types.ts && prettier --write src/lib/database.types.ts",
-    "test:db": "supabase test db"
+    "test:db": "supabase test db",
+    "test:sync-local": "node scripts/test-sync-local.mjs",
+    "verify:sync": "node scripts/verify-sync.mjs",
+    "sync:now": "supabase db query --linked \"select public.trigger_endute_sync()\" >/dev/null && echo 'Sync requested. Results in a few seconds: npm run verify:sync'",
+    "setup:cron": "./scripts/setup-sync-cron.sh"
   },
   "private": true,
   "jest": {

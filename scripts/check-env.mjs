@@ -21,7 +21,13 @@ const status = (v) =>
       : 'set';
 
 const appKeys = ['EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_ANON_KEY'];
-const fnKeys = ['ENDUTE_API_KEY', 'ENDUTE_WEBHOOK_SECRET', 'ANTHROPIC_API_KEY', 'CATEGORISE_MODEL'];
+const fnKeys = [
+  'ENDUTE_API_KEY',
+  'ENDUTE_WEBHOOK_SECRET',
+  'ANTHROPIC_API_KEY',
+  'CATEGORISE_MODEL',
+  'SYNC_CRON_SECRET',
+];
 
 const rows = [];
 const appEnv = parse('.env');

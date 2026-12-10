@@ -1,0 +1,47 @@
+[
+  {
+    "id": "a2f9a673-cd98-5053-aa42-698b1dedfaa4",
+    "institution": "Endute Sandbox Bank",
+    "name": "Everyday Current",
+    "masked_identifier": "4821",
+    "account_type": "current",
+    "currency": "GBP",
+    "status": "enabled",
+    "sandbox": true,
+    "last_synced_at": "2026-12-10T08:00:00Z",
+    "oldest_booking_date": "2026-10-11",
+    "transaction_count": 57,
+    "consent_renewal_due": null,
+    "available_history_days": 730
+  },
+  {
+    "id": "c25ba691-ceaa-5592-96bb-6479937be28e",
+    "institution": "Endute Sandbox Bank",
+    "name": "Rainy Day Savings",
+    "masked_identifier": "9930",
+    "account_type": "savings",
+    "currency": "GBP",
+    "status": "enabled",
+    "sandbox": true,
+    "last_synced_at": "2026-12-10T08:00:00Z",
+    "oldest_booking_date": "2026-10-11",
+    "transaction_count": 2,
+    "consent_renewal_due": null,
+    "available_history_days": 730
+  },
+  {
+    "id": "32a6c358-4385-5e4d-b0d5-ee65203a927f",
+    "institution": "Endute Sandbox Bank",
+    "name": "Sandbox Credit Card",
+    "masked_identifier": "1007",
+    "account_type": "credit_card",
+    "currency": "GBP",
+    "status": "enabled",
+    "sandbox": true,
+    "last_synced_at": "2026-12-10T08:00:00Z",
+    "oldest_booking_date": "2026-10-11",
+    "transaction_count": 38,
+    "consent_renewal_due": null,
+    "available_history_days": 730
+  }
+]

@@ -413,3 +413,15 @@ enabled = true
 # declarative_schema_path = "./database"
 # JSON string passed through to pg-delta SQL formatting.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":80,\"commaStyle\":\"trailing\"}"
+
+# Both authenticate callers themselves (cron shared secret / user JWT; Endute HMAC signature).
+[functions.sync-endute]
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.endute-webhook]
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.config-status]
+import_map = "./functions/deno.json"

@@ -13,11 +13,17 @@ The previous Plaid version lives on `main`; this rebuild is on `rework/endute-su
 
 ## Commands
 
-| Command                            | What it does                                         |
-| ---------------------------------- | ---------------------------------------------------- |
-| `npm run ios` / `npm run android`  | Build and run the development build                  |
-| `npm start`                        | Metro bundler for the dev build                      |
-| `npm run check`                    | Typecheck, lint, Jest, Deno function tests           |
-| `scripts/maestro-matrix.sh phase0` | Maestro flows across the device and text-size matrix |
+| Command                              | What it does                                         |
+| ------------------------------------ | ---------------------------------------------------- |
+| `npm run ios` / `npm run android`    | Build and run the development build                  |
+| `npm start`                          | Metro bundler for the dev build                      |
+| `npm run check`                      | Typecheck, lint, Jest, Deno function tests           |
+| `scripts/maestro-matrix.sh phase0`   | Maestro flows across the device and text-size matrix |
+| `supabase start` / `npm run test:db` | Local Supabase stack / pgTAP database tests          |
+| `npm run db:types`                   | Regenerate `src/lib/database.types.ts` from local DB |
+| `npm run test:sync-local`            | End-to-end sync on the local stack with fixtures     |
+| `npm run sync:now`                   | Ask the linked project to sync with Endute now       |
+| `npm run verify:sync`                | Sync health: counts and pass/fail only, no bank data |
+| `npm run setup:cron`                 | Turn on / rotate the 2-hourly sync's shared secret   |
 
 Progress notes for each phase are in `docs/rework-log.md`.

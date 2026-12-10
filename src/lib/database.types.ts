@@ -6,54 +6,72 @@ export type Database = {
       accounts: {
         Row: {
           amount_sign: number;
+          available_history_days: number | null;
           balance: number | null;
           balance_fetched_at: string | null;
           connection_id: string | null;
+          consent_renewal_due: string | null;
           created_at: string;
           currency: string;
           endute_account_id: string;
+          endute_status: string | null;
           id: string;
           institution: string;
           is_hidden: boolean;
+          is_sandbox: boolean;
           kind: string;
           last_synced_at: string | null;
+          masked_identifier: string | null;
           name: string;
+          oldest_booking_date: string | null;
           sort_order: number;
           updated_at: string;
           user_id: string;
         };
         Insert: {
           amount_sign?: number;
+          available_history_days?: number | null;
           balance?: number | null;
           balance_fetched_at?: string | null;
           connection_id?: string | null;
+          consent_renewal_due?: string | null;
           created_at?: string;
           currency?: string;
           endute_account_id: string;
+          endute_status?: string | null;
           id?: string;
           institution: string;
           is_hidden?: boolean;
+          is_sandbox?: boolean;
           kind: string;
           last_synced_at?: string | null;
+          masked_identifier?: string | null;
           name: string;
+          oldest_booking_date?: string | null;
           sort_order?: number;
           updated_at?: string;
           user_id: string;
         };
         Update: {
           amount_sign?: number;
+          available_history_days?: number | null;
           balance?: number | null;
           balance_fetched_at?: string | null;
           connection_id?: string | null;
+          consent_renewal_due?: string | null;
           created_at?: string;
           currency?: string;
           endute_account_id?: string;
+          endute_status?: string | null;
           id?: string;
           institution?: string;
           is_hidden?: boolean;
+          is_sandbox?: boolean;
           kind?: string;
           last_synced_at?: string | null;
+          masked_identifier?: string | null;
           name?: string;
+          oldest_booking_date?: string | null;
           sort_order?: number;
           updated_at?: string;
           user_id?: string;
@@ -73,8 +91,10 @@ export type Database = {
           consent_renewal_due: string | null;
           created_at: string;
           endute_connection_id: string;
+          expires_at: string | null;
           id: string;
           institution: string;
+          is_sandbox: boolean;
           last_checked_at: string | null;
           status: string;
           updated_at: string;
@@ -84,8 +104,10 @@ export type Database = {
           consent_renewal_due?: string | null;
           created_at?: string;
           endute_connection_id: string;
+          expires_at?: string | null;
           id?: string;
           institution: string;
+          is_sandbox?: boolean;
           last_checked_at?: string | null;
           status?: string;
           updated_at?: string;
@@ -95,8 +117,10 @@ export type Database = {
           consent_renewal_due?: string | null;
           created_at?: string;
           endute_connection_id?: string;
+          expires_at?: string | null;
           id?: string;
           institution?: string;
+          is_sandbox?: boolean;
           last_checked_at?: string | null;
           status?: string;
           updated_at?: string;
@@ -217,6 +241,7 @@ export type Database = {
           created_at: string;
           display_name: string | null;
           id: string;
+          is_bank_owner: boolean;
           timezone: string;
           updated_at: string;
           user_id: string | null;
@@ -226,6 +251,7 @@ export type Database = {
           created_at?: string;
           display_name?: string | null;
           id: string;
+          is_bank_owner?: boolean;
           timezone?: string;
           updated_at?: string;
           user_id?: string | null;
@@ -235,6 +261,7 @@ export type Database = {
           created_at?: string;
           display_name?: string | null;
           id?: string;
+          is_bank_owner?: boolean;
           timezone?: string;
           updated_at?: string;
           user_id?: string | null;
@@ -288,6 +315,7 @@ export type Database = {
           account_id: string;
           ai_confidence: number | null;
           amount: number;
+          bank_transaction_code: string | null;
           booking_date: string;
           brand_domain: string | null;
           categorised_at: string | null;
@@ -298,8 +326,10 @@ export type Database = {
           description: string | null;
           endute_category: string | null;
           endute_transaction_id: string;
+          enrichment_confidence: number | null;
           id: string;
           is_pending: boolean;
+          is_sandbox: boolean;
           kind: string;
           mcc: string | null;
           merchant_name: string | null;
@@ -307,6 +337,7 @@ export type Database = {
           raw: Json | null;
           raw_amount: number;
           updated_at: string;
+          upstream_transaction_id: string | null;
           user_id: string;
           value_date: string | null;
         };
@@ -314,6 +345,7 @@ export type Database = {
           account_id: string;
           ai_confidence?: number | null;
           amount: number;
+          bank_transaction_code?: string | null;
           booking_date: string;
           brand_domain?: string | null;
           categorised_at?: string | null;
@@ -324,8 +356,10 @@ export type Database = {
           description?: string | null;
           endute_category?: string | null;
           endute_transaction_id: string;
+          enrichment_confidence?: number | null;
           id?: string;
           is_pending?: boolean;
+          is_sandbox?: boolean;
           kind: string;
           mcc?: string | null;
           merchant_name?: string | null;
@@ -333,6 +367,7 @@ export type Database = {
           raw?: Json | null;
           raw_amount: number;
           updated_at?: string;
+          upstream_transaction_id?: string | null;
           user_id: string;
           value_date?: string | null;
         };
@@ -340,6 +375,7 @@ export type Database = {
           account_id?: string;
           ai_confidence?: number | null;
           amount?: number;
+          bank_transaction_code?: string | null;
           booking_date?: string;
           brand_domain?: string | null;
           categorised_at?: string | null;
@@ -350,8 +386,10 @@ export type Database = {
           description?: string | null;
           endute_category?: string | null;
           endute_transaction_id?: string;
+          enrichment_confidence?: number | null;
           id?: string;
           is_pending?: boolean;
+          is_sandbox?: boolean;
           kind?: string;
           mcc?: string | null;
           merchant_name?: string | null;
@@ -359,6 +397,7 @@ export type Database = {
           raw?: Json | null;
           raw_amount?: number;
           updated_at?: string;
+          upstream_transaction_id?: string | null;
           user_id?: string;
           value_date?: string | null;
         };
@@ -385,6 +424,33 @@ export type Database = {
             referencedColumns: ['id', 'user_id'];
           },
         ];
+      };
+      webhook_events: {
+        Row: {
+          data: Json;
+          error: string | null;
+          id: string;
+          processed_at: string | null;
+          received_at: string;
+          type: string;
+        };
+        Insert: {
+          data?: Json;
+          error?: string | null;
+          id: string;
+          processed_at?: string | null;
+          received_at?: string;
+          type: string;
+        };
+        Update: {
+          data?: Json;
+          error?: string | null;
+          id?: string;
+          processed_at?: string | null;
+          received_at?: string;
+          type?: string;
+        };
+        Relationships: [];
       };
     };
     Views: {
@@ -438,6 +504,21 @@ export type Database = {
           spent: number;
           transaction_count: number;
         }[];
+      };
+      set_transaction_kinds: {
+        Args: { p_changes: Json; p_user_id: string };
+        Returns: number;
+      };
+      sync_health: { Args: never; Returns: Json };
+      trigger_endute_sync: { Args: never; Returns: undefined };
+      upsert_endute_transactions: {
+        Args: {
+          p_account_id: string;
+          p_replace_pending?: boolean;
+          p_rows: Json;
+          p_user_id: string;
+        };
+        Returns: number;
       };
     };
     Enums: {

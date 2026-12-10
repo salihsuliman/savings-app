@@ -11,7 +11,7 @@ insert into auth.identities (id, user_id, provider_id, identity_data, provider, 
 values (gen_random_uuid(), 'd0000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000001',
         '{"sub":"d0000000-0000-0000-0000-000000000001","email":"dev@example.test"}', 'email', now(), now());
 
-update public.profiles set display_name = 'Dev' where id = 'd0000000-0000-0000-0000-000000000001';
+update public.profiles set display_name = 'Dev', is_bank_owner = true where id = 'd0000000-0000-0000-0000-000000000001';
 
 insert into public.bank_connections (id, user_id, endute_connection_id, institution, status, consent_renewal_due)
 values ('c0000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000001', 'sandbox_conn_1', 'Sandbox Bank', 'linked', now() + interval '80 days');
