@@ -4,7 +4,6 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/ui": "~57.0.26",
-    "@react-native-async-storage/async-storage": "2.2.0",
     "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-query": "^5.108.7",
     "expo": "~57.0.34",
@@ -18,6 +17,7 @@
     "expo-router": "~57.0.32",
     "expo-secure-store": "~57.0.4",
     "expo-splash-screen": "~57.0.12",
+    "expo-sqlite": "~57.0.7",
     "expo-status-bar": "~57.0.1",
     "expo-symbols": "~57.0.3",
     "expo-system-ui": "~57.0.4",
@@ -56,7 +56,9 @@
     "test": "jest",
     "test:functions": "deno test --allow-env --config supabase/functions/deno.json supabase/functions",
     "check:env": "node scripts/check-env.mjs",
-    "check": "npm run typecheck && npm run lint && npm test && npm run test:functions"
+    "check": "npm run typecheck && npm run lint && npm test && npm run test:functions",
+    "db:types": "supabase gen types typescript --local --schema public > src/lib/database.types.ts && prettier --write src/lib/database.types.ts",
+    "test:db": "supabase test db"
   },
   "private": true,
   "jest": {

@@ -1,0 +1,567 @@
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+export type Database = {
+  public: {
+    Tables: {
+      accounts: {
+        Row: {
+          amount_sign: number;
+          balance: number | null;
+          balance_fetched_at: string | null;
+          connection_id: string | null;
+          created_at: string;
+          currency: string;
+          endute_account_id: string;
+          id: string;
+          institution: string;
+          is_hidden: boolean;
+          kind: string;
+          last_synced_at: string | null;
+          name: string;
+          sort_order: number;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          amount_sign?: number;
+          balance?: number | null;
+          balance_fetched_at?: string | null;
+          connection_id?: string | null;
+          created_at?: string;
+          currency?: string;
+          endute_account_id: string;
+          id?: string;
+          institution: string;
+          is_hidden?: boolean;
+          kind: string;
+          last_synced_at?: string | null;
+          name: string;
+          sort_order?: number;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          amount_sign?: number;
+          balance?: number | null;
+          balance_fetched_at?: string | null;
+          connection_id?: string | null;
+          created_at?: string;
+          currency?: string;
+          endute_account_id?: string;
+          id?: string;
+          institution?: string;
+          is_hidden?: boolean;
+          kind?: string;
+          last_synced_at?: string | null;
+          name?: string;
+          sort_order?: number;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'accounts_connection_id_user_id_fkey';
+            columns: ['connection_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'bank_connections';
+            referencedColumns: ['id', 'user_id'];
+          },
+        ];
+      };
+      bank_connections: {
+        Row: {
+          consent_renewal_due: string | null;
+          created_at: string;
+          endute_connection_id: string;
+          id: string;
+          institution: string;
+          last_checked_at: string | null;
+          status: string;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          consent_renewal_due?: string | null;
+          created_at?: string;
+          endute_connection_id: string;
+          id?: string;
+          institution: string;
+          last_checked_at?: string | null;
+          status?: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          consent_renewal_due?: string | null;
+          created_at?: string;
+          endute_connection_id?: string;
+          id?: string;
+          institution?: string;
+          last_checked_at?: string | null;
+          status?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      merchant_rules: {
+        Row: {
+          created_at: string;
+          id: string;
+          match_key: string;
+          pocket_id: string;
+          source: string;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          match_key: string;
+          pocket_id: string;
+          source: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          match_key?: string;
+          pocket_id?: string;
+          source?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'merchant_rules_pocket_id_user_id_fkey';
+            columns: ['pocket_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'pockets';
+            referencedColumns: ['id', 'user_id'];
+          },
+        ];
+      };
+      pockets: {
+        Row: {
+          archived_at: string | null;
+          color: string | null;
+          created_at: string;
+          description: string | null;
+          emoji: string | null;
+          id: string;
+          is_system: boolean;
+          kind: string;
+          linked_account_id: string | null;
+          monthly_budget: number | null;
+          name: string;
+          sort_order: number;
+          target_amount: number | null;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          archived_at?: string | null;
+          color?: string | null;
+          created_at?: string;
+          description?: string | null;
+          emoji?: string | null;
+          id?: string;
+          is_system?: boolean;
+          kind?: string;
+          linked_account_id?: string | null;
+          monthly_budget?: number | null;
+          name: string;
+          sort_order?: number;
+          target_amount?: number | null;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          color?: string | null;
+          created_at?: string;
+          description?: string | null;
+          emoji?: string | null;
+          id?: string;
+          is_system?: boolean;
+          kind?: string;
+          linked_account_id?: string | null;
+          monthly_budget?: number | null;
+          name?: string;
+          sort_order?: number;
+          target_amount?: number | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'pockets_linked_account_id_user_id_fkey';
+            columns: ['linked_account_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'account_overview';
+            referencedColumns: ['id', 'user_id'];
+          },
+          {
+            foreignKeyName: 'pockets_linked_account_id_user_id_fkey';
+            columns: ['linked_account_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'accounts';
+            referencedColumns: ['id', 'user_id'];
+          },
+        ];
+      };
+      profiles: {
+        Row: {
+          budget_period_start_day: number;
+          created_at: string;
+          display_name: string | null;
+          id: string;
+          timezone: string;
+          updated_at: string;
+          user_id: string | null;
+        };
+        Insert: {
+          budget_period_start_day?: number;
+          created_at?: string;
+          display_name?: string | null;
+          id: string;
+          timezone?: string;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Update: {
+          budget_period_start_day?: number;
+          created_at?: string;
+          display_name?: string | null;
+          id?: string;
+          timezone?: string;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Relationships: [];
+      };
+      sync_runs: {
+        Row: {
+          accounts_synced: number;
+          created_at: string;
+          error: string | null;
+          finished_at: string | null;
+          id: string;
+          started_at: string;
+          status: string;
+          transactions_upserted: number;
+          trigger: string;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          accounts_synced?: number;
+          created_at?: string;
+          error?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          started_at?: string;
+          status?: string;
+          transactions_upserted?: number;
+          trigger: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          accounts_synced?: number;
+          created_at?: string;
+          error?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          started_at?: string;
+          status?: string;
+          transactions_upserted?: number;
+          trigger?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      transactions: {
+        Row: {
+          account_id: string;
+          ai_confidence: number | null;
+          amount: number;
+          booking_date: string;
+          brand_domain: string | null;
+          categorised_at: string | null;
+          category_source: string;
+          counterparty: string | null;
+          created_at: string;
+          currency: string;
+          description: string | null;
+          endute_category: string | null;
+          endute_transaction_id: string;
+          id: string;
+          is_pending: boolean;
+          kind: string;
+          mcc: string | null;
+          merchant_name: string | null;
+          pocket_id: string | null;
+          raw: Json | null;
+          raw_amount: number;
+          updated_at: string;
+          user_id: string;
+          value_date: string | null;
+        };
+        Insert: {
+          account_id: string;
+          ai_confidence?: number | null;
+          amount: number;
+          booking_date: string;
+          brand_domain?: string | null;
+          categorised_at?: string | null;
+          category_source?: string;
+          counterparty?: string | null;
+          created_at?: string;
+          currency?: string;
+          description?: string | null;
+          endute_category?: string | null;
+          endute_transaction_id: string;
+          id?: string;
+          is_pending?: boolean;
+          kind: string;
+          mcc?: string | null;
+          merchant_name?: string | null;
+          pocket_id?: string | null;
+          raw?: Json | null;
+          raw_amount: number;
+          updated_at?: string;
+          user_id: string;
+          value_date?: string | null;
+        };
+        Update: {
+          account_id?: string;
+          ai_confidence?: number | null;
+          amount?: number;
+          booking_date?: string;
+          brand_domain?: string | null;
+          categorised_at?: string | null;
+          category_source?: string;
+          counterparty?: string | null;
+          created_at?: string;
+          currency?: string;
+          description?: string | null;
+          endute_category?: string | null;
+          endute_transaction_id?: string;
+          id?: string;
+          is_pending?: boolean;
+          kind?: string;
+          mcc?: string | null;
+          merchant_name?: string | null;
+          pocket_id?: string | null;
+          raw?: Json | null;
+          raw_amount?: number;
+          updated_at?: string;
+          user_id?: string;
+          value_date?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'transactions_account_id_user_id_fkey';
+            columns: ['account_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'account_overview';
+            referencedColumns: ['id', 'user_id'];
+          },
+          {
+            foreignKeyName: 'transactions_account_id_user_id_fkey';
+            columns: ['account_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'accounts';
+            referencedColumns: ['id', 'user_id'];
+          },
+          {
+            foreignKeyName: 'transactions_pocket_id_user_id_fkey';
+            columns: ['pocket_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'pockets';
+            referencedColumns: ['id', 'user_id'];
+          },
+        ];
+      };
+    };
+    Views: {
+      account_overview: {
+        Row: {
+          balance: number | null;
+          balance_fetched_at: string | null;
+          currency: string | null;
+          id: string | null;
+          institution: string | null;
+          kind: string | null;
+          last_synced_at: string | null;
+          name: string | null;
+          period_end: string | null;
+          period_start: string | null;
+          sort_order: number | null;
+          spent_this_period: number | null;
+          user_id: string | null;
+        };
+        Relationships: [];
+      };
+    };
+    Functions: {
+      current_period: {
+        Args: never;
+        Returns: {
+          period_end: string;
+          period_start: string;
+        }[];
+      };
+      period_bounds: {
+        Args: { p_on: string; p_start_day: number };
+        Returns: {
+          period_end: string;
+          period_start: string;
+        }[];
+      };
+      pocket_period_summary: {
+        Args: { period_end: string; period_start: string };
+        Returns: {
+          color: string;
+          emoji: string;
+          is_over: boolean;
+          is_system: boolean;
+          monthly_budget: number;
+          name: string;
+          pct_used: number;
+          pocket_id: string;
+          remaining: number;
+          sort_order: number;
+          spent: number;
+          transaction_count: number;
+        }[];
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, 'public'>];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    ? (DefaultSchema['Tables'] & DefaultSchema['Views'])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    keyof DefaultSchema['Enums'] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
+    ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    keyof DefaultSchema['CompositeTypes'] | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
+    ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  public: {
+    Enums: {},
+  },
+} as const;
