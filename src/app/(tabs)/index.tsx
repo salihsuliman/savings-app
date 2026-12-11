@@ -1,0 +1,250 @@
+import { router } from 'expo-router';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { AccountCard } from '@/components/AccountCard';
+import { Money } from '@/components/Money';
+import { ScreenTitle, SettingsButton, SyncNotice } from '@/components/Screen';
+import { TransactionRow } from '@/components/TransactionRow';
+import { EmptyState, ErrorState, ListSkeleton, ProgressBar, Skeleton } from '@/components/ui';
+import { useAccountOverview } from '@/features/accounts/queries';
+import { homeNumbers } from '@/features/home/model';
+import { useCurrentPeriod, usePocketSummary } from '@/features/home/queries';
+import { useRecentTransactions } from '@/features/transactions/queries';
+import { useRefresh } from '@/features/sync/useSync';
+import { daysLeftInPeriod, formatMoneyShort, moneyLabel, relativeTime } from '@/lib/format';
+import { colors, fontSize, minTap, radius, space } from '@/theme/tokens';
+
+export default function HomeScreen() {
+  const accounts = useAccountOverview();
+  const period = useCurrentPeriod();
+  const pockets = usePocketSummary(period.data);
+  const recent = useRecentTransactions(6);
+  const refresh = useRefresh();
+
+  const openTransaction = (id: string) =>
+    router.push({ pathname: '/transaction/[id]', params: { id } });
+  const openAccount = (id: string) =>
+    router.push({ pathname: '/transactions', params: { account: id } });
+
+  const loading = accounts.isPending || period.isPending;
+  const failed = accounts.isError || period.isError;
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top']} testID="home-screen">
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={refresh.refreshing}
+            onRefresh={refresh.onRefresh}
+            tintColor={colors.accent}
+            colors={[colors.accent]}
+          />
+        }
+        testID="home-scroll">
+        <ScreenTitle title="Home" right={<SettingsButton />} />
+        <SyncNotice message={refresh.message} onDismiss={refresh.dismiss} />
+
+        {loading ? (
+          <HomeSkeleton />
+        ) : failed ? (
+          <View style={styles.pad}>
+            <ErrorState
+              message="Couldn't load your accounts."
+              onRetry={() => {
+                accounts.refetch();
+                period.refetch();
+              }}
+              testID="home-error"
+            />
+          </View>
+        ) : accounts.data.length === 0 ? (
+          <View style={styles.pad}>
+            <EmptyState
+              testID="home-empty"
+              title="No bank accounts yet"
+              body="Link your banks in Endute, then pull down here to sync. Your balances and spending will show up straight away."
+              action={{
+                label: 'Go to Accounts',
+                onPress: () => router.push('/accounts'),
+                testID: 'home-go-accounts',
+              }}
+            />
+          </View>
+        ) : (
+          <HomeContent
+            accounts={accounts.data}
+            periodEnd={period.data.period_end}
+            periodStartDay={Number(period.data.period_start.slice(8, 10))}
+            pockets={pockets.data ?? []}
+            onAccount={openAccount}
+          />
+        )}
+
+        {!loading && !failed && accounts.data.length > 0 && (
+          <View style={styles.section}>
+            <View style={styles.sectionHead}>
+              <Text style={styles.sectionTitle} accessibilityRole="header">
+                Recent
+              </Text>
+              <Pressable
+                onPress={() => router.push('/transactions')}
+                accessibilityRole="button"
+                accessibilityLabel="See all transactions"
+                testID="home-see-all"
+                style={styles.link}>
+                <Text style={styles.linkText}>See all</Text>
+              </Pressable>
+            </View>
+            <View style={styles.listCard}>
+              {recent.isPending ? (
+                <ListSkeleton rows={4} />
+              ) : recent.isError ? (
+                <ErrorState
+                  message="Couldn't load recent transactions."
+                  onRetry={() => recent.refetch()}
+                  testID="home-recent-error"
+                />
+              ) : recent.data.length === 0 ? (
+                <Text style={styles.muted}>No transactions yet.</Text>
+              ) : (
+                recent.data.map((tx, i) => (
+                  <View key={tx.id} style={i > 0 ? styles.divider : undefined}>
+                    <TransactionRow tx={tx} onPress={openTransaction} />
+                  </View>
+                ))
+              )}
+            </View>
+          </View>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function HomeContent({
+  accounts,
+  pockets,
+  periodEnd,
+  periodStartDay,
+  onAccount,
+}: {
+  accounts: NonNullable<ReturnType<typeof useAccountOverview>['data']>;
+  pockets: NonNullable<ReturnType<typeof usePocketSummary>['data']>;
+  periodEnd: string;
+  periodStartDay: number;
+  onAccount: (id: string) => void;
+}) {
+  const n = homeNumbers(accounts, pockets);
+  const days = daysLeftInPeriod(periodEnd);
+  const updated = relativeTime(n.updatedAt);
+  const dayWord = days === 1 ? 'day' : 'days';
+  const periodWord = periodStartDay === 1 ? 'this month' : 'this period';
+
+  return (
+    <>
+      <View style={styles.headline} testID="home-headline">
+        <Text style={styles.muted}>Total balance</Text>
+        <Money pence={n.balancePence} currency={n.currency} size="display" testID="home-balance" />
+        <Text style={styles.muted}>
+          {n.balanceAccounts} {n.balanceAccounts === 1 ? 'account' : 'accounts'}
+          {updated ? ` · updated ${updated}` : ''}
+        </Text>
+        {n.budgetPence !== null && n.leftPence !== null ? (
+          <View style={styles.budget} testID="home-budget">
+            <Text
+              style={[styles.budgetText, n.leftPence < 0 && { color: colors.overBudget }]}
+              accessibilityLabel={
+                n.leftPence < 0
+                  ? `${moneyLabel(-n.leftPence)} over budget, ${days} ${dayWord} left`
+                  : `${moneyLabel(n.leftPence)} left for ${days} ${dayWord}`
+              }>
+              {n.leftPence < 0
+                ? `${formatMoneyShort(-n.leftPence)} over budget · ${days} ${dayWord} left`
+                : `${formatMoneyShort(n.leftPence)} left for ${days} ${dayWord}`}
+            </Text>
+            <ProgressBar
+              value={(n.budgetPence - n.leftPence) / n.budgetPence}
+              over={n.leftPence < 0}
+              label="Budget used this period"
+            />
+          </View>
+        ) : (
+          <Text style={styles.muted}>
+            {days} {dayWord} left {periodWord}
+          </Text>
+        )}
+      </View>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.cards}
+        testID="home-account-cards"
+        accessibilityLabel="Accounts">
+        {accounts.map((a) => (
+          <AccountCard key={a.id} account={a} onPress={onAccount} />
+        ))}
+      </ScrollView>
+
+      <View style={styles.pad}>
+        <View style={styles.overview} testID="home-overview">
+          <Text style={styles.overviewLabel}>You spent {periodWord}</Text>
+          <Money pence={n.spentPence} currency={n.currency} size="heading" tone="onColor" />
+          <Text style={styles.overviewLabel}>Across all your accounts and cards</Text>
+        </View>
+      </View>
+    </>
+  );
+}
+
+function HomeSkeleton() {
+  return (
+    <View style={styles.pad} testID="home-loading" accessible accessibilityLabel="Loading">
+      <Skeleton width="40%" height={14} />
+      <Skeleton width="70%" height={44} style={{ marginTop: space.sm }} />
+      <Skeleton width="50%" height={14} style={{ marginTop: space.sm }} />
+      <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.xl }}>
+        <Skeleton width={220} height={160} radius={radius.card} />
+        <Skeleton width={120} height={160} radius={radius.card} />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.background },
+  content: { paddingBottom: space.xxl, gap: space.lg },
+  pad: { paddingHorizontal: space.lg },
+  headline: { paddingHorizontal: space.lg, gap: space.xs },
+  muted: { fontSize: fontSize.body, color: colors.textMuted },
+  budget: { gap: space.sm, marginTop: space.sm },
+  budgetText: { fontSize: fontSize.body, color: colors.text, fontWeight: '600' },
+  cards: { paddingHorizontal: space.lg, gap: space.md },
+  overview: {
+    borderRadius: radius.card,
+    padding: space.xl,
+    gap: space.xs,
+    backgroundColor: colors.accent,
+    experimental_backgroundImage: 'linear-gradient(135deg, #3D5AFE 0%, #4A2FD6 100%)',
+  },
+  overviewLabel: { fontSize: fontSize.body, color: colors.onAccent },
+  section: { gap: space.sm },
+  sectionHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: space.lg,
+  },
+  sectionTitle: { fontSize: fontSize.title, fontWeight: '700', color: colors.text },
+  link: { minHeight: minTap, justifyContent: 'center', paddingHorizontal: space.sm },
+  linkText: { fontSize: fontSize.body, color: colors.accent, fontWeight: '600' },
+  listCard: {
+    marginHorizontal: space.lg,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
+    overflow: 'hidden',
+  },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+});

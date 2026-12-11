@@ -1,0 +1,51 @@
+# Phase 3: Transactions feed, search, filters and the Transaction sheet.
+appId: com.kerenlabs.savings
+tags:
+  - phase3
+---
+- launchApp
+- runFlow: _open-dev-bundle.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'home-screen'
+    timeout: 90000
+- tapOn:
+    id: 'tab-transactions'
+- extendedWaitUntil:
+    visible:
+      id: 'transactions-list|transactions-empty'
+    timeout: 30000
+- takeScreenshot: phase3-transactions
+- tapOn:
+    id: 'transactions-search'
+- inputText: 'tesco'
+- hideKeyboard
+- extendedWaitUntil:
+    visible:
+      id: 'transactions-list|transactions-no-results'
+    timeout: 15000
+- takeScreenshot: phase3-transactions-search
+- runFlow:
+    when:
+      visible:
+        id: 'transactions-no-results'
+    commands:
+      - tapOn:
+          id: 'transactions-clear'
+- eraseText: 20
+- tapOn:
+    id: 'tx-row-.*'
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: 'transaction-sheet'
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: 'transaction-amount'
+    timeout: 10000
+- takeScreenshot: phase3-transaction-sheet
+- tapOn:
+    id: 'transaction-close'
+- assertVisible:
+    id: 'transactions-screen'

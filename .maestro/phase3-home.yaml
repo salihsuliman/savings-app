@@ -1,0 +1,22 @@
+# Phase 3: Home. Assumes a signed-in session on sandbox data (sign-in helper added in Phase 7).
+appId: com.kerenlabs.savings
+tags:
+  - phase3
+---
+- launchApp
+- runFlow: _open-dev-bundle.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'home-screen'
+    timeout: 90000
+- extendedWaitUntil:
+    visible:
+      id: 'home-headline|home-empty'
+    timeout: 30000
+- takeScreenshot: phase3-home
+- scrollUntilVisible:
+    element:
+      id: 'home-see-all'
+    direction: DOWN
+    optional: true
+- takeScreenshot: phase3-home-recent

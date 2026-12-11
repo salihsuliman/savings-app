@@ -1,0 +1,42 @@
+import { bankColors, fallbackBankColor } from '@/features/accounts/banks';
+
+import { colors, pocketColors } from '../tokens';
+
+function luminance(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrast(a: string, b: string) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+describe('colour contrast (WCAG AA, 4.5:1 for body text)', () => {
+  it.each(Object.entries(pocketColors))('pocket colour %s', (_, { bg, fg }) => {
+    expect(contrast(bg, fg)).toBeGreaterThanOrEqual(4.5);
+  });
+  it.each(Object.entries({ ...bankColors, fallback: fallbackBankColor }))(
+    'white text on bank colour %s',
+    (_, bg) => {
+      expect(contrast(bg, '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+  it.each([
+    ['text', colors.text, colors.background],
+    ['muted text', colors.textMuted, colors.background],
+    ['muted text on surface', colors.textMuted, colors.surface],
+    ['money in', colors.moneyIn, colors.surface],
+    ['money in on background', colors.moneyIn, colors.background],
+    ['money in on success background', colors.moneyIn, colors.successSoft],
+    ['over budget', colors.overBudget, colors.surface],
+    ['accent', colors.accent, colors.surface],
+    ['warning', colors.warning, colors.warningSoft],
+    ['error on error background', colors.overBudget, colors.errorSoft],
+    ['accent on accent background', colors.accent, colors.accentSoft],
+  ])('%s', (_, fg, bg) => {
+    expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
+  });
+});

@@ -9,7 +9,7 @@ One entry per phase: what was built, what was checked, anything deferred.
 - Branch `rework/endute-supabase`. The old app was removed in one commit, "Clear old app for rework".
 - Fresh Expo app (SDK 57, React Native 0.86, TypeScript strict, Expo Router), set up as a development build with `expo-dev-client`.
 - **SDK 57, not 58:** SDK 58 is built against Xcode 27. On this Mac's Xcode 26.3 (Swift 6.2), `expo-modules-jsi` 58.0.24 fails with `sending 'slot' risks causing data races`, and a Swift 5 patch only moved the errors elsewhere. Salih chose SDK 57. Upgrade to 58 once Xcode 27 is installed.
-- Bundle id and Android package `com.expo.plaid.rework`, scheme `savingsrework`, so the app installs alongside the old one.
+- Bundle id and Android package `com.expo.plaid.rework`, scheme `savingsrework`, so the app installs alongside the old one. (11 Dec 2026: the iOS bundle id is now `com.kerenlabs.savings`; see Phase 3.)
 - Folders: `src/app`, `src/features`, `src/components`, `src/theme`, `src/lib`, `supabase/`.
 - `supabase init` at the repo root, keeping the existing link to the Savings-app project.
 - Config:
@@ -86,7 +86,7 @@ One entry per phase: what was built, what was checked, anything deferred.
 - Seed totals checked against a hand count: Food in December £131.86 (2 × £42.18 + 2 × £23.75), card spend £85.50, with the refund and the card repayment left out.
 - Migration pushed to Savings-app. The tables, view, trigger and 16 policies are present. Grants for the API roles are identical to local (59 entries, none for signed-out users).
 - The repo search for "plaid" finds no Plaid code, packages or env vars. The remaining hits:
-  - the plan's bundle id, `com.expo.plaid.rework`;
+  - the plan's bundle id, `com.expo.plaid.rework` (iOS renamed to `com.kerenlabs.savings` on 11 Dec 2026; the Android package still uses the old id);
   - two documentation lines about the old version.
     Renaming the bundle id is Salih's call.
 
@@ -200,3 +200,65 @@ One entry per phase: what was built, what was checked, anything deferred.
 - The sign of card purchases is undocumented, so `amount_sign` stays as the per-account safeguard. `verify:sync` flags a card whose rows are mostly positive.
 - Pending ids aren't stable (documented). Each sync deletes that account's pending rows not in the latest response, so a booked row never sits beside its old pending twin. Any doubles left are counted in `verify:sync` as "possible duplicates".
 - Functions read `supabase/functions/deno.json` as their import map, set per function in `config.toml`. Without it, deploy can't resolve `@supabase/supabase-js`.
+
+## Phase 3: Design system and core screens (11 Dec 2026)
+
+**Built**
+
+- Tokens:
+  - 10 preset pocket colours, bank brand colours, warning and error tints.
+  - A rule that rows stack the amount under the name above 1.6× text size.
+  - A contrast test that holds every pair to WCAG AA (4.5:1). It caught two near-misses (the green for money in, and the pale accent background), which were adjusted.
+- Components:
+  - `Money`: pence set smaller at display size, word joiners so an amount never wraps mid-number, a spoken label.
+  - `TransactionRow`, `DayHeader`, `AccountCard`, `PocketTile` (budget left, or the word "over" as well as red).
+  - `BankLogo`: the wordmark on a white plate at 40 pt and up, otherwise an initial in the bank's colour.
+  - `MerchantLogo`: an initial-letter fallback.
+  - `Card`, `ProgressBar`, `StatusPill`, `EmptyState`, `ErrorState`, `Skeleton` (still when reduced motion is on).
+- Navigation: tabs for Home, Transactions and Accounts (JS `Tabs`, SF Symbols / Material icons via `expo-symbols`). Settings opens from the header. The Transaction sheet is a form sheet (75% and full height).
+- Home:
+  - Total balance (current plus savings) and "£X left for N days" with a bar once pockets have budgets.
+  - Account cards in bank colours. Credit cards show spend this period instead of a balance.
+  - A "You spent this month" gradient card, recent transactions, and "Updated N min ago".
+  - Tapping a card opens Transactions filtered to that account.
+- Transactions:
+  - FlashList 2 (JS only, no rebuild), 100 rows a page.
+  - Grouped by day with the day's spending, or money in on days with no spending.
+  - Debounced search over merchant, description and counterparty. The input is sanitised before it reaches the PostgREST filter.
+  - Filter chips by account and by pocket.
+- Transaction sheet: amount, date, account, type, pocket and how it was sorted, bank description, counterparty, bank category, and a pending marker. Moving between pockets comes in Phase 4.
+- Accounts:
+  - Banks grouped by connection, with a plain-words status and what to do about it.
+  - A renewal warning 14 days before consent is due.
+  - Each account's type, last 4 digits, balance (cards as "owed") and "Updated" time, with a "Show on Home" switch.
+  - A sync card with the last sync time, "Sync now", and "Manage banks in Endute", which opens the portal in an in-app browser and syncs when you come back.
+- Pull-to-refresh on every screen calls `sync-endute` with the user's session, then reloads. Problems show as a dismissible notice with plain wording.
+- Loading skeletons, and empty and error states (with retry) on every screen.
+- Seed fixes:
+  - The dev user now has the token columns GoTrue needs (`''`, not NULL). Before this, local magic-link sign-in failed with "Database error finding user".
+  - The second seeded salary no longer lands in the future.
+
+**Gate** (device and screenshot checks wait for Phase 7, as agreed)
+
+- `npm run check`: typecheck and lint clean, Jest 76/76 (45 new: formatting, grouping, search, banks, home numbers, contrast, components), Deno 43/43.
+- `npm run test:db`: 38/38. `npm run test:sync-local`: 6/6.
+- Every screen's query was run against the local stack as the synthetic dev user, through RLS: feed, detail, search, account and pocket filters, overview, connections, last sync. A signed-out client is refused.
+- Maestro flows `phase3-home`, `phase3-transactions` and `phase3-accounts` are written, with appId `com.kerenlabs.savings`. They run in Phase 7, which also needs a sign-in helper flow.
+- Real data: by our data rule I didn't view it. Salih checks the screens on the phone.
+
+**Notes**
+
+- 11 Dec 2026, from the TestFlight-readiness session at Salih's request:
+  - The iOS bundle id is now `com.kerenlabs.savings` (team KERENLABS LTD), with `eas.json` added.
+  - The Android package is unchanged (`com.expo.plaid.rework`).
+  - The existing dev build has the old id, so run `npm run ios` once. The new build installs as a separate app, so you sign in again.
+- No new native modules in Phase 3. FlashList 2 is pure JS; `expo-image`, `expo-symbols` and `expo-web-browser` were already in the build.
+- Merchant logos show initials until a logo service is chosen. That is a stop-and-ask point in the plan; see "Needs Salih".
+- Known gap: changing an account's `amount_sign` only re-signs transactions in the next sync's overlap window. Phase 4 adds a database trigger to re-sign the whole history when it changes.
+
+**Needs Salih**
+
+- Rebuild with `npm run ios` (new bundle id), sign in, and check Home, Transactions and Accounts against your banking apps.
+- Merchant logos: choose one.
+  - Keep the initials (free, private).
+  - Use a logo service. It would receive the shop domains you buy from (e.g. `tesco.com`), which says something about your spending, and may cost a little.

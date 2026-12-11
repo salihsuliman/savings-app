@@ -38,7 +38,16 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Protected guard={signedIn}>
-          <Stack.Screen name="index" />
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen
+            name="transaction/[id]"
+            options={{
+              presentation: 'formSheet',
+              sheetAllowedDetents: [0.75, 1],
+              sheetGrabberVisible: true,
+              sheetCornerRadius: 24,
+            }}
+          />
           <Stack.Screen name="settings" options={{ headerShown: true, title: 'Settings' }} />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn}>
