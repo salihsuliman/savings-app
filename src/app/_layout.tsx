@@ -88,6 +88,7 @@ function App() {
             <Stack.Screen name="pocket-form" options={{ presentation: 'modal' }} />
             <Stack.Screen name="bucket/[id]" options={{ ...detailHeader, title: 'Savings' }} />
             <Stack.Screen name="bucket-form" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="customise-home" options={{ presentation: 'modal' }} />
             <Stack.Screen name="savings-entry" options={{ presentation: 'modal' }} />
             <Stack.Screen name="settings" options={{ ...detailHeader, title: 'Settings' }} />
           </Stack.Protected>

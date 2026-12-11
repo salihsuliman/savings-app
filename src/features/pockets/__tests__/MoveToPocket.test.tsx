@@ -63,4 +63,26 @@ describe('MoveToPocket', () => {
     await press('move-save');
     expect(p.onMove).toHaveBeenCalledWith({ everyTime: false, includePast: false });
   });
+  it('offers savings buckets in their own section', async () => {
+    const buckets = [{ id: 'trip', name: 'Holiday', emoji: null, color: 'teal' }];
+    const p = await show({ targetId: null, buckets });
+    expect(screen.getByText('Savings')).toBeTruthy();
+    await press('move-pocket-trip');
+    expect(p.onTarget).toHaveBeenCalledWith('trip');
+  });
+  it('can confirm a move into a savings bucket', async () => {
+    const buckets = [{ id: 'trip', name: 'Holiday', emoji: null, color: 'teal' }];
+    const p = await show({ targetId: 'trip', buckets });
+    await press('move-just-this');
+    await press('move-save');
+    expect(p.onMove).toHaveBeenCalledWith({ everyTime: false, includePast: false });
+  });
+  it('can take a transaction out, only when that is allowed', async () => {
+    await show({ targetId: null });
+    expect(screen.queryByTestId('move-remove')).toBeNull();
+    const onRemove = jest.fn();
+    await show({ targetId: null, onRemove });
+    await press('move-remove');
+    expect(onRemove).toHaveBeenCalled();
+  });
 });

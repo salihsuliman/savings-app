@@ -1,0 +1,110 @@
+# Put a move between accounts into a pocket and take it out; choose what Home shows.
+appId: ${APP_ID}
+tags:
+  - choices
+---
+- runFlow: _start.yaml
+- tapOn:
+    id: 'tab-transactions'
+- tapOn:
+    id: 'transactions-search'
+- inputText: 'saver'
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: 'tx-row-.*'
+    timeout: 15000
+- tapOn:
+    id: 'tx-row-.*'
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: 'transaction-amount'
+    timeout: 10000
+- takeScreenshot: choices-transfer
+- scrollUntilVisible:
+    element:
+      id: 'transaction-move'
+    direction: DOWN
+- tapOn:
+    id: 'transaction-move'
+- takeScreenshot: choices-pick
+- scrollUntilVisible:
+    element:
+      text: 'Bike.*'
+    direction: DOWN
+- tapOn: 'Bike.*'
+- scrollUntilVisible:
+    element:
+      id: 'move-save'
+    direction: DOWN
+- takeScreenshot: choices-confirm
+- tapOn:
+    id: 'move-save'
+- extendedWaitUntil:
+    visible:
+      id: 'transaction-moved'
+    timeout: 10000
+- takeScreenshot: choices-moved
+- scrollUntilVisible:
+    element:
+      id: 'transaction-move'
+    direction: DOWN
+- tapOn:
+    id: 'transaction-move'
+- scrollUntilVisible:
+    element:
+      id: 'move-remove'
+    direction: DOWN
+- tapOn:
+    id: 'move-remove'
+- extendedWaitUntil:
+    visible:
+      id: 'transaction-moved'
+    timeout: 10000
+- tapOn:
+    id: 'transaction-close'
+- tapOn:
+    id: 'tab-home'
+- tapOn:
+    id: 'open-customise'
+- extendedWaitUntil:
+    visible:
+      id: 'customise-card-.*'
+    timeout: 10000
+- takeScreenshot: choices-customise
+- tapOn:
+    id: 'customise-amount-.*'
+    index: 0
+- scrollUntilVisible:
+    element:
+      id: 'customise-pocket-.*'
+    direction: DOWN
+- tapOn:
+    id: 'customise-pocket-.*'
+    index: 0
+- scrollUntilVisible:
+    element:
+      id: 'customise-section-recent'
+    direction: DOWN
+- takeScreenshot: choices-customise-end
+- tapOn:
+    id: 'customise-section-recent'
+- scrollUntilVisible:
+    element:
+      id: 'customise-home-close'
+    direction: UP
+    speed: 80
+- tapOn:
+    id: 'customise-home-close'
+- extendedWaitUntil:
+    visible:
+      id: 'home-screen'
+    timeout: 10000
+- takeScreenshot: choices-home
+- scrollUntilVisible:
+    element:
+      id: 'home-customise'
+    direction: DOWN
+- assertNotVisible:
+    id: 'home-see-all'

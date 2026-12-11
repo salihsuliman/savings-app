@@ -69,7 +69,7 @@ select is((select pocket_id from public.transactions where endute_transaction_id
 select is((select spent from public.pocket_period_summary('2026-12-01', '2026-12-31') where name = 'Food'), 50.00,
   'the pocket total follows the move (10 Tesco + 40 Pret)');
 
-select throws_ok($$ select public.move_transaction('30000000-0000-0000-0000-000000000006', '20000000-0000-0000-0000-000000000001') $$, 'not_spending', 'income cannot be moved');
+select throws_ok($$ select public.move_transaction('30000000-0000-0000-0000-000000000001', null) $$, 'spending_needs_a_pocket', 'spending cannot be taken out of every pocket');
 select throws_ok($$ select public.move_transaction('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000003') $$, 'pocket_not_available', 'not into an archived pocket');
 select throws_ok($$ select public.move_transaction('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-00000000000b') $$, 'pocket_not_available', 'not into another user''s pocket');
 select throws_ok($$ select public.move_transaction('30000000-0000-0000-0000-00000000000b', '20000000-0000-0000-0000-000000000001') $$, 'transaction_not_found', 'not another user''s transaction');

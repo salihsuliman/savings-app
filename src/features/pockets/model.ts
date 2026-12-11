@@ -11,6 +11,8 @@ export type Pocket = {
   description: string | null;
   monthly_budget: number | null;
   is_system: boolean;
+  /** Whether it counts towards "You spent". */
+  in_total: boolean;
   sort_order: number;
   archived_at: string | null;
 };
@@ -54,6 +56,7 @@ export type PocketForm = {
   color: PocketColor;
   budget: string;
   description: string;
+  inTotal: boolean;
 };
 
 export type PocketValues = {
@@ -62,6 +65,7 @@ export type PocketValues = {
   color: string;
   monthly_budget: number | null;
   description: string | null;
+  in_total: boolean;
 };
 
 export type FormErrors = Partial<Record<'name' | 'budget', string>>;
@@ -82,6 +86,7 @@ export function toForm(pocket: Pocket | null, existing: Pick<Pocket, 'color'>[] 
       color: isPocketColor(pocket.color) ? pocket.color : 'slate',
       budget: pocket.monthly_budget === null ? '' : budgetText(pocket.monthly_budget),
       description: pocket.description ?? '',
+      inTotal: pocket.in_total,
     };
   }
   // A new pocket starts on a colour no other pocket uses, if there is one.
@@ -92,6 +97,7 @@ export function toForm(pocket: Pocket | null, existing: Pick<Pocket, 'color'>[] 
     color: POCKET_COLORS.find((c) => !used.has(c)) ?? 'green',
     budget: '',
     description: '',
+    inTotal: true,
   };
 }
 
@@ -117,6 +123,7 @@ export function validateForm(
       color: form.color,
       monthly_budget: budget ? budget / 100 : null,
       description: form.description.trim().slice(0, DESCRIPTION_MAX) || null,
+      in_total: form.inTotal,
     },
   };
 }

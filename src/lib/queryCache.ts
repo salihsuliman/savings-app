@@ -8,7 +8,7 @@ import { QueryClient, type QueryKey } from '@tanstack/react-query';
 
 const KEY = 'query-cache';
 /** Raise when the shape of a cached query changes, so old copies are thrown away. */
-const VERSION = 1;
+const VERSION = 2;
 const WEEK = 7 * 24 * 60 * 60_000;
 
 export function createQueryClient() {

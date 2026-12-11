@@ -45,7 +45,6 @@ bank logos carried over.
 
 - **No automatic sorting** beyond "every time" rules. AI sorting was dropped on 11 Dec 2026.
 - **Merchant logos** are initials. A logo service would see which shops you use.
-- **Refunds** don't reduce a pocket's total.
 - **A pocket chosen for a pending payment** is lost if the bank renames the shop when it clears.
 - **One user.** The Endute key returns only its owner's accounts.
 - **The budget month** starts on the 1st. The database supports a payday start; there's no setting yet.

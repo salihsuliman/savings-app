@@ -8,8 +8,12 @@ import { fontSize, maxFontScale, minTap, radius, space } from '@/theme/tokens';
 
 import type { Pocket } from './model';
 
+type Choice = Pick<Pocket, 'id' | 'name' | 'emoji' | 'color'>;
+
 type Props = {
-  pockets: Pick<Pocket, 'id' | 'name' | 'emoji' | 'color'>[];
+  pockets: Choice[];
+  /** Savings buckets the user tracks by hand. */
+  buckets?: Choice[];
   /** Where the transaction is now. */
   currentId: string | null;
   /** Null when the bank gave no name to remember, so only this one can move. */
@@ -22,6 +26,8 @@ type Props = {
   saving: boolean;
   error: string | null;
   onMove: (choice: { everyTime: boolean; includePast: boolean }) => void;
+  /** Take it out of its pocket. Left out for spending, which always has one. */
+  onRemove?: () => void;
   onNewPocket: () => void;
   onCancel: () => void;
 };
@@ -31,7 +37,26 @@ export function MoveToPocket(props: Props) {
   const { pocketColor } = useTheme();
   const styles = useStyles();
 
-  const target = props.pockets.find((p) => p.id === props.targetId);
+  const buckets = props.buckets ?? [];
+  const target = [...props.pockets, ...buckets].find((p) => p.id === props.targetId);
+  const choice = (p: Choice) => (
+    <RadioRow
+      key={p.id}
+      testID={`move-pocket-${p.id}`}
+      label={p.name}
+      detail={p.id === props.currentId ? 'Here now' : undefined}
+      selected={p.id === props.currentId}
+      onPress={() => props.onTarget(p.id)}
+      leading={
+        <View style={[styles.emoji, { backgroundColor: pocketColor(p.color).bg }]}>
+          <Text style={styles.emojiText} allowFontScaling={false} accessible={false}>
+            {p.emoji ?? '•'}
+          </Text>
+        </View>
+      }
+    />
+  );
+
   return target ? (
     // Keyed so the choice starts fresh for each pocket.
     <Confirm key={target.id} {...props} target={target} />
@@ -39,24 +64,27 @@ export function MoveToPocket(props: Props) {
     <View style={styles.block} testID="move-pick">
       <Title>Move to a pocket</Title>
       <View style={styles.list} accessibilityRole="radiogroup">
-        {props.pockets.map((p) => (
-          <RadioRow
-            key={p.id}
-            testID={`move-pocket-${p.id}`}
-            label={p.name}
-            detail={p.id === props.currentId ? 'Here now' : undefined}
-            selected={p.id === props.currentId}
-            onPress={() => props.onTarget(p.id)}
-            leading={
-              <View style={[styles.emoji, { backgroundColor: pocketColor(p.color).bg }]}>
-                <Text style={styles.emojiText} allowFontScaling={false} accessible={false}>
-                  {p.emoji ?? '•'}
-                </Text>
-              </View>
-            }
-          />
-        ))}
+        {props.pockets.map(choice)}
       </View>
+      {buckets.length > 0 && (
+        <>
+          <Text style={styles.section} accessibilityRole="header">
+            Savings
+          </Text>
+          <View style={styles.list} accessibilityRole="radiogroup">
+            {buckets.map(choice)}
+          </View>
+        </>
+      )}
+      {props.onRemove && (
+        <Button
+          label="Take out of its pocket"
+          variant="secondary"
+          onPress={props.onRemove}
+          loading={props.saving}
+          testID="move-remove"
+        />
+      )}
       <Button
         label="New pocket"
         variant="secondary"
@@ -76,7 +104,7 @@ function Confirm({
   error,
   onMove,
   onTarget,
-}: Props & { target: Props['pockets'][number] }) {
+}: Props & { target: Choice }) {
   const { colors } = useTheme();
   const styles = useStyles();
 
@@ -159,6 +187,7 @@ const useStyles = makeStyles((colors) => ({
   block: { gap: space.lg },
   title: { fontSize: fontSize.title, fontWeight: '700', color: colors.text },
   list: { gap: space.sm },
+  section: { fontSize: fontSize.body, fontWeight: '700', color: colors.text },
   emoji: {
     width: 36,
     height: 36,

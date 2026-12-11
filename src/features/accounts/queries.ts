@@ -14,9 +14,13 @@ export type AccountOverview = {
   spent_this_period: number;
   period_start: string;
   period_end: string;
+  /** Left off Home. */
+  is_hidden: boolean;
+  /** On Home, but without its amount. */
+  hide_amount: boolean;
 };
 
-/** Visible accounts with balance and spend this period (the account_overview view). */
+/** Every account with balance and spend this period (the account_overview view). */
 export function useAccountOverview() {
   return useQuery({
     queryKey: ['accounts', 'overview'],
@@ -24,7 +28,7 @@ export function useAccountOverview() {
       const { data, error } = await getSupabase()
         .from('account_overview')
         .select(
-          'id, name, institution, kind, currency, balance, balance_fetched_at, last_synced_at, spent_this_period, period_start, period_end',
+          'id, name, institution, kind, currency, balance, balance_fetched_at, last_synced_at, spent_this_period, period_start, period_end, is_hidden, hide_amount',
         )
         .neq('kind', 'other')
         .order('sort_order')
@@ -102,6 +106,32 @@ export function useSetAccountHidden() {
     },
     onError: (_e, _v, ctx) => {
       if (ctx?.previous) queryClient.setQueryData(['accounts', 'connections'], ctx.previous);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['accounts'] }),
+  });
+}
+
+/** How an account shows on Home. Optimistic, so the switches move at once. */
+export function useSetAccountDisplay() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      ...change
+    }: { id: string } & Partial<Pick<AccountOverview, 'is_hidden' | 'hide_amount'>>) => {
+      const { error } = await getSupabase().from('accounts').update(change).eq('id', id);
+      if (error) throw error;
+    },
+    onMutate: async ({ id, ...change }) => {
+      await queryClient.cancelQueries({ queryKey: ['accounts', 'overview'] });
+      const previous = queryClient.getQueryData<AccountOverview[]>(['accounts', 'overview']);
+      queryClient.setQueryData<AccountOverview[]>(['accounts', 'overview'], (old) =>
+        old?.map((a) => (a.id === id ? { ...a, ...change } : a)),
+      );
+      return { previous };
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.previous) queryClient.setQueryData(['accounts', 'overview'], ctx.previous);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['accounts'] }),
   });

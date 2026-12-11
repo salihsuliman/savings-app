@@ -1,4 +1,5 @@
 import {
+  countsAsSpent,
   displayName,
   type FeedRow,
   groupByDay,
@@ -41,6 +42,27 @@ describe('groupByDay', () => {
     expect(items.map((i) => i.type)).toEqual(['day', 'tx', 'tx', 'tx', 'tx', 'day', 'tx']);
     expect(items[0]).toMatchObject({ day: '2026-12-10', spentPence: 725, inPence: 280000 });
     expect(items[5]).toMatchObject({ day: '2026-12-09', spentPence: 0, inPence: 1299 });
+  });
+  it('follows each pocket’s choice about counting as spent', () => {
+    const pocket = (p: object) =>
+      ({
+        id: 'p',
+        name: 'P',
+        emoji: null,
+        color: null,
+        kind: 'spending',
+        in_total: true,
+        ...p,
+      }) as FeedRow['pocket'];
+    expect(countsAsSpent(tx({ kind: 'spend' }))).toBe(true);
+    expect(countsAsSpent(tx({ kind: 'transfer' }))).toBe(false);
+    expect(countsAsSpent(tx({ kind: 'transfer', pocket: pocket({}) }))).toBe(true);
+    expect(countsAsSpent(tx({ kind: 'spend', pocket: pocket({ in_total: false }) }))).toBe(false);
+    expect(countsAsSpent(tx({ kind: 'spend', pocket: pocket({ kind: 'savings' }) }))).toBe(false);
+    // Inside the pocket itself, everything counts.
+    const rows = [tx({ amount: -5, pocket: pocket({ in_total: false }) })];
+    expect(groupByDay(rows)[0]).toMatchObject({ spentPence: 0 });
+    expect(groupByDay(rows, () => true)[0]).toMatchObject({ spentPence: 500 });
   });
   it('returns nothing for no rows', () => {
     expect(groupByDay([])).toEqual([]);

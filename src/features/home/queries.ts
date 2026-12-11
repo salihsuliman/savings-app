@@ -31,3 +31,19 @@ export function usePocketSummary(period: Period | undefined) {
     },
   });
 }
+
+/** "You spent": everything in pockets that count, whichever card it was on. */
+export function useSpendingTotal(period: Period | undefined) {
+  return useQuery({
+    queryKey: ['pockets', 'spending-total', period?.period_start, period?.period_end],
+    enabled: !!period,
+    queryFn: async () => {
+      const { data, error } = await getSupabase().rpc('spending_total', {
+        period_start: period!.period_start,
+        period_end: period!.period_end,
+      });
+      if (error) throw error;
+      return Number(data);
+    },
+  });
+}

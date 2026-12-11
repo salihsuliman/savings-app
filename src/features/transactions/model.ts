@@ -6,7 +6,7 @@ export type CategorySource = 'ai' | 'rule' | 'manual' | 'none';
 
 /** Columns selected for every transaction list. Keep in sync with FeedRow below. */
 export const FEED_SELECT =
-  'id, booking_date, amount, currency, kind, is_pending, merchant_name, description, counterparty, brand_domain, category_source, account:accounts(id, name, institution, kind), pocket:pockets(id, name, emoji, color)';
+  'id, booking_date, amount, currency, kind, is_pending, merchant_name, description, counterparty, brand_domain, category_source, account:accounts(id, name, institution, kind), pocket:pockets(id, name, emoji, color, kind, in_total)';
 
 export type FeedRow = {
   id: string;
@@ -21,7 +21,14 @@ export type FeedRow = {
   brand_domain: string | null;
   category_source: CategorySource;
   account: { id: string; name: string; institution: string; kind: string } | null;
-  pocket: { id: string; name: string; emoji: string | null; color: string | null } | null;
+  pocket: {
+    id: string;
+    name: string;
+    emoji: string | null;
+    color: string | null;
+    kind: 'spending' | 'savings';
+    in_total: boolean;
+  } | null;
 };
 
 /** The name to show: Endute's cleaned merchant name, then counterparty, then the raw text. */
@@ -58,10 +65,22 @@ export type FeedItem =
   | { type: 'tx'; key: string; tx: FeedRow };
 
 /**
- * Rows (newest first) → day headers followed by that day's rows. Each header carries the
- * day's spending (spend rows only, as a positive number) and money in (income and refunds).
+ * Whether a transaction is part of "You spent". Its pocket decides; with no pocket, only plain
+ * spending counts. Matches spending_total() in the database.
  */
-export function groupByDay(rows: FeedRow[]): FeedItem[] {
+export function countsAsSpent(tx: Pick<FeedRow, 'kind' | 'pocket'>): boolean {
+  return tx.pocket ? tx.pocket.kind === 'spending' && tx.pocket.in_total : tx.kind === 'spend';
+}
+
+/**
+ * Rows (newest first) → day headers followed by that day's rows. Each header carries the
+ * day's spending (as a positive number) and money in (income and refunds in no pocket). Inside
+ * a pocket, pass `() => true`: everything there counts.
+ */
+export function groupByDay(
+  rows: FeedRow[],
+  counts: (tx: FeedRow) => boolean = countsAsSpent,
+): FeedItem[] {
   const items: FeedItem[] = [];
   let current: Extract<FeedItem, { type: 'day' }> | null = null;
   for (const tx of rows) {
@@ -76,8 +95,9 @@ export function groupByDay(rows: FeedRow[]): FeedItem[] {
       items.push(current);
     }
     const pence = toPence(tx.amount);
-    if (tx.kind === 'spend') current.spentPence += -pence;
-    else if ((tx.kind === 'income' || tx.kind === 'refund') && pence > 0) current.inPence += pence;
+    if (counts(tx)) current.spentPence += -pence;
+    else if (!tx.pocket && (tx.kind === 'income' || tx.kind === 'refund') && pence > 0)
+      current.inPence += pence;
     items.push({ type: 'tx', key: tx.id, tx });
   }
   return items;

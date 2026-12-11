@@ -11,6 +11,7 @@ import { bankName } from '@/features/accounts/banks';
 import { movedMessage, pocketErrorMessage, ruleName } from '@/features/pockets/model';
 import { MoveToPocket } from '@/features/pockets/MoveToPocket';
 import { useMerchantMatchCount, useMoveTransaction, usePockets } from '@/features/pockets/queries';
+import { useBuckets } from '@/features/savings/queries';
 import { displayName, kindLabel, sourceLabel, tidy } from '@/features/transactions/model';
 import { useTransaction } from '@/features/transactions/queries';
 import { longDate, toPence } from '@/lib/format';
@@ -76,7 +77,7 @@ export default function TransactionSheet() {
               {message}
             </Text>
           )}
-          {moving && tx.data.kind === 'spend' ? (
+          {moving ? (
             <Move
               tx={tx.data}
               onCancel={() => setMoving(false)}
@@ -113,6 +114,7 @@ function Move({
 }) {
   const [targetId, setTargetId] = useState<string | null>(null);
   const pockets = usePockets();
+  const allBuckets = useBuckets();
   const matches = useMerchantMatchCount(tx.id, targetId);
   const move = useMoveTransaction();
   // Name the merchant the way the rule matches it: "Paypal", not "Paypal *Spotify".
@@ -128,10 +130,13 @@ function Move({
       />
     );
   const live = pockets.data.filter((p) => !p.archived_at);
+  // One that follows an account's balance already counts what goes into it.
+  const buckets = (allBuckets.data ?? []).filter((b) => !b.archived_at && !b.linked_account_id);
 
   return (
     <MoveToPocket
       pockets={live}
+      buckets={buckets}
       currentId={tx.pocket?.id ?? null}
       merchant={merchant}
       targetId={targetId}
@@ -142,10 +147,24 @@ function Move({
       pastCount={matches.data ?? 0}
       saving={move.isPending}
       error={move.isError ? pocketErrorMessage(move.error) : null}
+      onRemove={
+        tx.kind !== 'spend' && tx.pocket
+          ? () =>
+              move.mutate(
+                { transactionId: tx.id, pocketId: null, everyTime: false, includePast: false },
+                {
+                  onSuccess: () => {
+                    hapticSuccess();
+                    onMoved('Taken out of its pocket.');
+                  },
+                },
+              )
+          : undefined
+      }
       onNewPocket={() => router.push('/pocket-form')}
       onCancel={onCancel}
       onMove={({ everyTime, includePast }) => {
-        const target = live.find((p) => p.id === targetId);
+        const target = [...live, ...buckets].find((p) => p.id === targetId);
         if (!target) return;
         move.mutate(
           { transactionId: tx.id, pocketId: target.id, everyTime, includePast },
@@ -168,7 +187,7 @@ function Detail({ tx, onMove }: { tx: Tx; onMove: () => void }) {
   const name = displayName(tx);
   const pence = toPence(tx.amount);
   const moneyIn = pence > 0;
-  const pocket = tx.kind === 'spend' ? tx.pocket : null;
+  const pocket = tx.pocket;
   const raw = tx.description ? tidy(tx.description) : null;
 
   return (
@@ -195,13 +214,11 @@ function Detail({ tx, onMove }: { tx: Tx; onMove: () => void }) {
         )}
       </View>
 
-      {tx.kind === 'spend' && (
-        <Button
-          label={pocket ? `Move from ${pocket.name}` : 'Move to a pocket'}
-          onPress={onMove}
-          testID="transaction-move"
-        />
-      )}
+      <Button
+        label={pocket ? `Move from ${pocket.name}` : 'Move to a pocket'}
+        onPress={onMove}
+        testID="transaction-move"
+      />
 
       <View style={styles.card}>
         <Field label="Date" value={longDate(tx.booking_date)} />
@@ -216,32 +233,23 @@ function Detail({ tx, onMove }: { tx: Tx; onMove: () => void }) {
           </Field>
         )}
         <Field label="Type" value={kindLabel[tx.kind]} />
-        {tx.kind === 'spend' ? (
-          <>
-            <Field label="Pocket" testID="transaction-pocket">
-              {pocket ? (
-                <View style={[styles.chip, { backgroundColor: pocketColor(pocket.color).bg }]}>
-                  <Text style={[styles.chipText, { color: pocketColor(pocket.color).fg }]}>
-                    {pocket.emoji ? `${pocket.emoji} ` : ''}
-                    {pocket.name}
-                  </Text>
-                </View>
-              ) : (
-                <Text style={styles.value}>Not in a pocket yet</Text>
-              )}
-            </Field>
-            <Field label="Sorted" value={sourceLabel[tx.category_source]} />
-          </>
-        ) : (
-          <Field
-            label="Pocket"
-            value={
-              tx.kind === 'transfer'
-                ? 'Transfers between your accounts aren’t counted as spending'
-                : 'Only spending goes into pockets'
-            }
-          />
-        )}
+        <Field label="Pocket" testID="transaction-pocket">
+          {pocket ? (
+            <View style={[styles.chip, { backgroundColor: pocketColor(pocket.color).bg }]}>
+              <Text style={[styles.chipText, { color: pocketColor(pocket.color).fg }]}>
+                {pocket.emoji ? `${pocket.emoji} ` : ''}
+                {pocket.name}
+              </Text>
+            </View>
+          ) : (
+            <Text style={styles.value}>
+              {tx.kind === 'transfer'
+                ? 'None. Moves between your accounts only count if you put them in one.'
+                : 'None'}
+            </Text>
+          )}
+        </Field>
+        {pocket && <Field label="Sorted" value={sourceLabel[tx.category_source]} />}
         {raw && raw !== name && <Field label="Bank description" value={raw} />}
         {tx.counterparty && tidy(tx.counterparty) !== name && (
           <Field label="Paid to / from" value={tidy(tx.counterparty)} />

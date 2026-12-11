@@ -3,23 +3,31 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'r
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AccountCard } from '@/components/AccountCard';
+import { Button } from '@/components/Button';
 import { Money } from '@/components/Money';
 import { PocketGrid } from '@/components/PocketGrid';
 import { SavingsCard } from '@/components/SavingsCard';
-import { ScreenTitle, SettingsButton, SyncNotice } from '@/components/Screen';
+import { CustomiseButton, ScreenTitle, SettingsButton, SyncNotice } from '@/components/Screen';
 import { TransactionRow } from '@/components/TransactionRow';
 import { EmptyState, ErrorState, ListSkeleton, ProgressBar, Skeleton } from '@/components/ui';
 import { RenewalBanner } from '@/features/accounts/RenewalBanner';
 import { useAccountOverview } from '@/features/accounts/queries';
-import { homeNumbers } from '@/features/home/model';
-import { useCurrentPeriod, usePocketSummary } from '@/features/home/queries';
+import { homeNumbers, spentCaption } from '@/features/home/model';
+import { useCurrentPeriod, usePocketSummary, useSpendingTotal } from '@/features/home/queries';
+import { useShownSections } from '@/features/home/sections';
 import { withSpend } from '@/features/pockets/model';
 import { usePockets } from '@/features/pockets/queries';
 import { withProgress } from '@/features/savings/model';
 import { useBuckets, useSavingsSummary } from '@/features/savings/queries';
 import { useRecentTransactions } from '@/features/transactions/queries';
 import { useRefresh } from '@/features/sync/useSync';
-import { daysLeftInPeriod, formatMoneyShort, moneyLabel, relativeTime } from '@/lib/format';
+import {
+  daysLeftInPeriod,
+  formatMoneyShort,
+  moneyLabel,
+  relativeTime,
+  toPence,
+} from '@/lib/format';
 import { makeStyles, useTheme } from '@/theme/theme';
 import { fontSize, minTap, radius, space } from '@/theme/tokens';
 
@@ -32,7 +40,9 @@ export default function HomeScreen() {
   const summary = usePocketSummary(period.data);
   const allPockets = usePockets();
   const pockets = allPockets.data?.filter((p) => !p.archived_at);
-  const live = new Set(pockets?.map((p) => p.id));
+  const counted = new Set(pockets?.filter((p) => p.in_total).map((p) => p.id));
+  const total = useSpendingTotal(period.data);
+  const shown = useShownSections();
   const recent = useRecentTransactions(6);
   const refresh = useRefresh();
 
@@ -63,7 +73,15 @@ export default function HomeScreen() {
           />
         }
         testID="home-scroll">
-        <ScreenTitle title="Home" right={<SettingsButton />} />
+        <ScreenTitle
+          title="Home"
+          right={
+            <View style={styles.buttons}>
+              <CustomiseButton />
+              <SettingsButton />
+            </View>
+          }
+        />
         <SyncNotice message={refresh.message} onDismiss={refresh.dismiss} />
         <RenewalBanner />
 
@@ -95,49 +113,62 @@ export default function HomeScreen() {
           </View>
         ) : (
           <HomeContent
-            accounts={accounts.data}
+            accounts={accounts.data.filter((a) => !a.is_hidden)}
+            spent={total.data}
+            leftOut={(pockets ?? []).filter((p) => !p.in_total).map((p) => p.name)}
+            shown={shown}
             periodEnd={period.data.period_end}
             periodStartDay={Number(period.data.period_start.slice(8, 10))}
-            pockets={(summary.data ?? []).filter((s) => live.has(s.pocket_id))}
+            pockets={(summary.data ?? []).filter((s) => counted.has(s.pocket_id))}
             onAccount={openAccount}
           />
         )}
 
-        {!loading && !failed && accounts.data.length > 0 && pockets && summary.data && (
-          <View style={styles.section} testID="home-pockets">
-            <View style={styles.sectionHead}>
-              <Text style={styles.sectionTitle} accessibilityRole="header">
-                Pockets
-              </Text>
-              <Pressable
-                onPress={() => router.push(hasOwnPockets ? '/pockets' : '/pocket-form')}
-                accessibilityRole="button"
-                accessibilityLabel={hasOwnPockets ? 'See all pockets' : 'New pocket'}
-                testID="home-pockets-link"
-                style={styles.link}>
-                <Text style={styles.linkText}>{hasOwnPockets ? 'See all' : 'New pocket'}</Text>
-              </Pressable>
+        {!loading &&
+          !failed &&
+          accounts.data.length > 0 &&
+          shown('pockets') &&
+          pockets &&
+          summary.data && (
+            <View style={styles.section} testID="home-pockets">
+              <View style={styles.sectionHead}>
+                <Text style={styles.sectionTitle} accessibilityRole="header">
+                  Pockets
+                </Text>
+                <Pressable
+                  onPress={() => router.push(hasOwnPockets ? '/pockets' : '/pocket-form')}
+                  accessibilityRole="button"
+                  accessibilityLabel={hasOwnPockets ? 'See all pockets' : 'New pocket'}
+                  testID="home-pockets-link"
+                  style={styles.link}>
+                  <Text style={styles.linkText}>{hasOwnPockets ? 'See all' : 'New pocket'}</Text>
+                </Pressable>
+              </View>
+              <PocketGrid pockets={withSpend(pockets, summary.data)} onPress={openPocket} />
             </View>
-            <PocketGrid pockets={withSpend(pockets, summary.data)} onPress={openPocket} />
-          </View>
-        )}
+          )}
 
-        {!loading && !failed && buckets && buckets.length > 0 && savings.data && (
-          <View style={styles.section} testID="home-savings">
-            <View style={styles.sectionHead}>
-              <Text style={styles.sectionTitle} accessibilityRole="header">
-                Savings
-              </Text>
+        {!loading &&
+          !failed &&
+          shown('savings') &&
+          buckets &&
+          buckets.length > 0 &&
+          savings.data && (
+            <View style={styles.section} testID="home-savings">
+              <View style={styles.sectionHead}>
+                <Text style={styles.sectionTitle} accessibilityRole="header">
+                  Savings
+                </Text>
+              </View>
+              <View style={[styles.pad, styles.savings]}>
+                {withProgress(buckets, savings.data).map((b) => (
+                  <SavingsCard key={b.id} bucket={b} onPress={openBucket} />
+                ))}
+              </View>
             </View>
-            <View style={[styles.pad, styles.savings]}>
-              {withProgress(buckets, savings.data).map((b) => (
-                <SavingsCard key={b.id} bucket={b} onPress={openBucket} />
-              ))}
-            </View>
-          </View>
-        )}
+          )}
 
-        {!loading && !failed && accounts.data.length > 0 && (
+        {!loading && !failed && accounts.data.length > 0 && shown('recent') && (
           <View style={styles.section}>
             <View style={styles.sectionHead}>
               <Text style={styles.sectionTitle} accessibilityRole="header">
@@ -173,6 +204,16 @@ export default function HomeScreen() {
             </View>
           </View>
         )}
+        {!loading && !failed && accounts.data.length > 0 && (
+          <View style={styles.pad}>
+            <Button
+              label="Customise Home"
+              variant="secondary"
+              onPress={() => router.push('/customise-home')}
+              testID="home-customise"
+            />
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -181,12 +222,20 @@ export default function HomeScreen() {
 function HomeContent({
   accounts,
   pockets,
+  spent,
+  leftOut,
+  shown,
   periodEnd,
   periodStartDay,
   onAccount,
 }: {
   accounts: NonNullable<ReturnType<typeof useAccountOverview>['data']>;
   pockets: NonNullable<ReturnType<typeof usePocketSummary>['data']>;
+  /** Undefined while loading. */
+  spent: number | undefined;
+  /** Pockets not counted in `spent`. */
+  leftOut: string[];
+  shown: ReturnType<typeof useShownSections>;
   periodEnd: string;
   periodStartDay: number;
   onAccount: (id: string) => void;
@@ -203,12 +252,21 @@ function HomeContent({
   return (
     <>
       <View style={styles.headline} testID="home-headline">
-        <Text style={styles.muted}>Total balance</Text>
-        <Money pence={n.balancePence} currency={n.currency} size="display" testID="home-balance" />
-        <Text style={styles.muted}>
-          {n.balanceAccounts} {n.balanceAccounts === 1 ? 'account' : 'accounts'}
-          {updated ? ` · updated ${updated}` : ''}
-        </Text>
+        {shown('balance') && n.balanceAccounts > 0 && (
+          <>
+            <Text style={styles.muted}>Total balance</Text>
+            <Money
+              pence={n.balancePence}
+              currency={n.currency}
+              size="display"
+              testID="home-balance"
+            />
+            <Text style={styles.muted}>
+              {n.balanceAccounts} {n.balanceAccounts === 1 ? 'account' : 'accounts'}
+              {updated ? ` · updated ${updated}` : ''}
+            </Text>
+          </>
+        )}
         {n.budgetPence !== null && n.leftPence !== null ? (
           <View style={styles.budget} testID="home-budget">
             <Text
@@ -235,24 +293,38 @@ function HomeContent({
         )}
       </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.cards}
-        testID="home-account-cards"
-        accessibilityLabel="Accounts">
-        {accounts.map((a) => (
-          <AccountCard key={a.id} account={a} onPress={onAccount} />
-        ))}
-      </ScrollView>
+      {shown('cards') && accounts.length > 0 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.cards}
+          testID="home-account-cards"
+          accessibilityLabel="Accounts">
+          {accounts.map((a) => (
+            <AccountCard key={a.id} account={a} onPress={onAccount} />
+          ))}
+        </ScrollView>
+      )}
 
-      <View style={styles.pad}>
-        <View style={styles.overview} testID="home-overview">
-          <Text style={styles.overviewLabel}>You spent {periodWord}</Text>
-          <Money pence={n.spentPence} currency={n.currency} size="heading" tone="onColor" />
-          <Text style={styles.overviewLabel}>Across all your accounts and cards</Text>
+      {shown('spent') && (
+        <View style={styles.pad}>
+          <View style={styles.overview} testID="home-overview">
+            <Text style={styles.overviewLabel}>You spent {periodWord}</Text>
+            {spent === undefined ? (
+              <Text style={styles.overviewLabel}>Adding it up…</Text>
+            ) : (
+              <Money
+                pence={toPence(spent)}
+                currency={n.currency}
+                size="heading"
+                tone="onColor"
+                testID="home-spent"
+              />
+            )}
+            <Text style={styles.overviewLabel}>{spentCaption(leftOut)}</Text>
+          </View>
         </View>
-      </View>
+      )}
     </>
   );
 }
@@ -277,6 +349,7 @@ const useStyles = makeStyles((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: space.xxl, gap: space.lg },
   pad: { paddingHorizontal: space.lg },
+  buttons: { flexDirection: 'row' },
   headline: { paddingHorizontal: space.lg, gap: space.xs },
   muted: { fontSize: fontSize.body, color: colors.textMuted },
   budget: { gap: space.sm, marginTop: space.sm },

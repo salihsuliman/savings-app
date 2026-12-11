@@ -35,10 +35,11 @@ select throws_ok($$
   insert into public.transactions (user_id, endute_transaction_id, account_id, booking_date, amount, raw_amount, kind)
   values ('00000000-0000-0000-0000-00000000000a', 'tx_bad', '10000000-0000-0000-0000-00000000000b', '2026-12-05', -1, -1, 'spend')
 $$, '23503', null, 'a transaction cannot point at another user''s account');
-select throws_ok($$
+select lives_ok($$
   insert into public.transactions (user_id, endute_transaction_id, account_id, booking_date, amount, raw_amount, kind, pocket_id)
   values ('00000000-0000-0000-0000-00000000000a', 'tx_inc', '10000000-0000-0000-0000-00000000000a', '2026-12-05', 5, 5, 'income', '20000000-0000-0000-0000-00000000000a')
-$$, '23514', null, 'only spend rows can have a pocket');
+$$, 'any kind of transaction can have a pocket');
+delete from public.transactions where endute_transaction_id = 'tx_inc';
 
 -- Period maths
 select results_eq($$ select * from public.period_bounds(1, '2026-12-10') $$,

@@ -40,6 +40,26 @@ export function SettingsButton() {
   );
 }
 
+export function CustomiseButton() {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  return (
+    <Link href="/customise-home" asChild>
+      <Pressable
+        testID="open-customise"
+        accessibilityRole="button"
+        accessibilityLabel="Customise Home"
+        style={styles.iconButton}>
+        <Icon
+          name={{ ios: 'slider.horizontal.3', android: 'tune' }}
+          tintColor={colors.text}
+          size={24}
+        />
+      </Pressable>
+    </Link>
+  );
+}
+
 /** A message from the last pull-to-refresh, dismissible. */
 export function SyncNotice({
   message,

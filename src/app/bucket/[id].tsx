@@ -4,8 +4,10 @@ import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } 
 import { BankLogo } from '@/components/BankLogo';
 import { Button } from '@/components/Button';
 import { Money } from '@/components/Money';
+import { TransactionRow } from '@/components/TransactionRow';
 import { Card, ErrorState, ListSkeleton, ProgressBar, StatusPill } from '@/components/ui';
 import { bankName } from '@/features/accounts/banks';
+import { Rules } from '@/features/pockets/Rules';
 import {
   bucketErrorMessage,
   type BucketWithProgress,
@@ -19,6 +21,7 @@ import {
   useSavingsEntries,
   useSavingsSummary,
 } from '@/features/savings/queries';
+import { useTransactionFeed } from '@/features/transactions/queries';
 import { useRefresh } from '@/features/sync/useSync';
 import { dayLabel, formatMoney, moneyLabel, toPence } from '@/lib/format';
 import { makeStyles, useTheme } from '@/theme/theme';
@@ -145,7 +148,13 @@ function Detail({ bucket }: { bucket: BucketWithProgress }) {
         testID="bucket-edit"
         onPress={() => router.push({ pathname: '/bucket-form', params: { id: bucket.id } })}
       />
-      {!bucket.linked_account_id && <Entries bucketId={bucket.id} />}
+      {!bucket.linked_account_id && (
+        <>
+          <Rules pocketId={bucket.id} />
+          <Entries bucketId={bucket.id} />
+          <Moved bucketId={bucket.id} />
+        </>
+      )}
     </>
   );
 }
@@ -168,7 +177,7 @@ function Entries({ bucketId }: { bucketId: string }) {
   if (entries.data.length === 0)
     return (
       <Text style={styles.muted} testID="bucket-entries-empty">
-        Nothing logged yet. This is a tracker: it doesn’t move any money between your accounts.
+        Nothing logged by hand. This is a tracker: it doesn’t move any money between your accounts.
       </Text>
     );
 
@@ -212,6 +221,40 @@ function Entries({ bucketId }: { bucketId: string }) {
   );
 }
 
+/** Transactions the user put in this bucket. */
+function Moved({ bucketId }: { bucketId: string }) {
+  const styles = useStyles();
+  const feed = useTransactionFeed({ search: '', accountId: null, pocketId: bucketId });
+  const rows = feed.data?.pages.flat() ?? [];
+  if (rows.length === 0) return null;
+  return (
+    <View style={styles.moved} testID="bucket-transactions">
+      <Text style={styles.movedTitle} accessibilityRole="header">
+        From your transactions
+      </Text>
+      <View style={styles.movedList}>
+        {rows.map((tx) => (
+          <TransactionRow
+            key={tx.id}
+            tx={tx}
+            showAccount
+            onPress={(id) => router.push({ pathname: '/transaction/[id]', params: { id } })}
+          />
+        ))}
+      </View>
+      {feed.hasNextPage && (
+        <Button
+          label="Show more"
+          variant="secondary"
+          loading={feed.isFetchingNextPage}
+          onPress={() => feed.fetchNextPage()}
+          testID="bucket-more"
+        />
+      )}
+    </View>
+  );
+}
+
 const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.lg, gap: space.lg, paddingBottom: space.xxl },
@@ -238,5 +281,8 @@ const useStyles = makeStyles((colors) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  moved: { gap: space.sm },
+  movedTitle: { fontSize: fontSize.title, fontWeight: '700', color: colors.text },
+  movedList: { borderRadius: radius.card, overflow: 'hidden' },
   error: { fontSize: fontSize.body, color: colors.overBudget },
 }));

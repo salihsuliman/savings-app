@@ -24,11 +24,13 @@ export function AccountCard({ account, onPress }: Props) {
   const noBalance = !card && account.balance === null;
   const a11y = [
     `${bankName(account.institution)} ${account.name}`,
-    noBalance
-      ? 'balance not available yet'
-      : card
-        ? `${moneyLabel(pence, account.currency)} spent this period`
-        : `balance ${moneyLabel(pence, account.currency)}`,
+    account.hide_amount
+      ? 'amount hidden'
+      : noBalance
+        ? 'balance not available yet'
+        : card
+          ? `${moneyLabel(pence, account.currency)} spent this period`
+          : `balance ${moneyLabel(pence, account.currency)}`,
     updated ? `updated ${updated}` : null,
   ]
     .filter(Boolean)
@@ -50,7 +52,9 @@ export function AccountCard({ account, onPress }: Props) {
       <Text style={styles.name}>{account.name}</Text>
       <View style={styles.amount}>
         {card && <Text style={styles.caption}>Spent this period</Text>}
-        {noBalance ? (
+        {account.hide_amount ? (
+          <Text style={styles.caption}>Amount hidden</Text>
+        ) : noBalance ? (
           <Text style={styles.caption}>Balance not available yet</Text>
         ) : (
           <Money

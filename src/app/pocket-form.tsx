@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { Button } from '@/components/Button';
 import { ColorPicker, EmojiPicker, Field, FormError, FormScreen, Input } from '@/components/form';
+import { SwitchRow } from '@/components/SwitchRow';
 import { ErrorState, ListSkeleton } from '@/components/ui';
 import {
   DESCRIPTION_MAX,
@@ -108,6 +109,14 @@ function Form({ pocket, all }: { pocket: Pocket | null; all: Pocket[] }) {
           multiline
         />
       </Field>
+
+      <SwitchRow
+        label="Count as spent"
+        detail="Off leaves it out of what you’ve spent on Home"
+        value={form.inTotal}
+        onChange={(inTotal) => set({ inTotal })}
+        testID="pocket-in-total"
+      />
 
       {save.isError && (
         <FormError testID="pocket-save-error">{pocketErrorMessage(save.error)}</FormError>

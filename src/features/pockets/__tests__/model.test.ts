@@ -18,6 +18,7 @@ const pocket = (p: Partial<Pocket> = {}): Pocket => ({
   description: null,
   monthly_budget: 400,
   is_system: false,
+  in_total: true,
   sort_order: 1,
   archived_at: null,
   ...p,

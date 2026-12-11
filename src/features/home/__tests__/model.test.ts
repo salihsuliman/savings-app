@@ -1,6 +1,6 @@
 import type { AccountOverview } from '@/features/accounts/queries';
 
-import { homeNumbers } from '../model';
+import { homeNumbers, spentCaption } from '../model';
 
 function account(p: Partial<AccountOverview>): AccountOverview {
   return {
@@ -15,6 +15,8 @@ function account(p: Partial<AccountOverview>): AccountOverview {
     spent_this_period: 0,
     period_start: '2026-12-01',
     period_end: '2026-12-31',
+    is_hidden: false,
+    hide_amount: false,
     ...p,
   };
 }
@@ -42,8 +44,11 @@ describe('homeNumbers', () => {
     expect(n.balancePence).toBe(761060);
     expect(n.balanceAccounts).toBe(2);
   });
-  it('adds spending across every account including cards', () => {
-    expect(homeNumbers(accounts, []).spentPence).toBe(21086);
+  it('says which pockets are left out of the spent total', () => {
+    expect(spentCaption([])).toBe('Across all your accounts and cards');
+    expect(spentCaption(['Investing'])).toBe('Not counting Investing');
+    expect(spentCaption(['Investing', 'Rent'])).toBe('Not counting Investing or Rent');
+    expect(spentCaption(['A', 'B', 'C'])).toBe('Not counting 3 pockets');
   });
   it('has no budget until a pocket has one', () => {
     const n = homeNumbers(accounts, [

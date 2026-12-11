@@ -1,35 +1,23 @@
 import { FlashList } from '@shopify/flash-list';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { DayHeader } from '@/components/DayHeader';
 import { Money } from '@/components/Money';
 import { TransactionRow } from '@/components/TransactionRow';
-import {
-  Card,
-  EmptyState,
-  ErrorState,
-  ListSkeleton,
-  ProgressBar,
-  StatusPill,
-} from '@/components/ui';
+import { EmptyState, ErrorState, ListSkeleton, ProgressBar, StatusPill } from '@/components/ui';
 import { useCurrentPeriod, usePocketSummary } from '@/features/home/queries';
-import {
-  pocketErrorMessage,
-  type PocketWithSpend,
-  ruleName,
-  withSpend,
-} from '@/features/pockets/model';
-import { useDeleteRule, usePocketRules, usePockets } from '@/features/pockets/queries';
+import { type PocketWithSpend, withSpend } from '@/features/pockets/model';
+import { usePockets } from '@/features/pockets/queries';
+import { Rules } from '@/features/pockets/Rules';
 import { useRefresh } from '@/features/sync/useSync';
 import { type FeedItem, groupByDay } from '@/features/transactions/model';
 import { useTransactionFeed } from '@/features/transactions/queries';
 import { daysLeftInPeriod, formatMoneyShort, longDate, moneyLabel } from '@/lib/format';
 import { makeStyles, useTheme } from '@/theme/theme';
-import { fontSize, minTap, radius, space } from '@/theme/tokens';
-import { Icon } from '@/components/Icon';
+import { fontSize, radius, space } from '@/theme/tokens';
 
 const openTransaction = (id: string) =>
   router.push({ pathname: '/transaction/[id]', params: { id } });
@@ -45,7 +33,7 @@ export default function PocketScreen() {
   const feed = useTransactionFeed({ search: '', accountId: null, pocketId: id });
   const refresh = useRefresh();
 
-  const items = useMemo(() => groupByDay(feed.data?.pages.flat() ?? []), [feed.data]);
+  const items = useMemo(() => groupByDay(feed.data?.pages.flat() ?? [], () => true), [feed.data]);
   const found = pockets.data?.find((p) => p.id === id);
   const loading = pockets.isPending || period.isPending || (!!period.data && summary.isPending);
   const failed = pockets.isError || period.isError || summary.isError;
@@ -204,45 +192,6 @@ function Header({
   );
 }
 
-function Rules({ pocketId }: { pocketId: string }) {
-  const { colors } = useTheme();
-  const styles = useStyles();
-
-  const rules = usePocketRules(pocketId);
-  const remove = useDeleteRule();
-  if (!rules.data?.length) return null;
-  return (
-    <Card style={styles.rules} testID="pocket-rules">
-      <Text style={styles.rulesTitle} accessibilityRole="header">
-        Goes here every time
-      </Text>
-      {rules.data.map((r) => (
-        <View key={r.id} style={styles.rule}>
-          <Text style={styles.ruleName}>{ruleName(r.match_key)}</Text>
-          <Pressable
-            onPress={() => remove.mutate(r.id)}
-            disabled={remove.isPending}
-            accessibilityRole="button"
-            accessibilityLabel={`Stop sending ${ruleName(r.match_key)} here`}
-            testID={`rule-remove-${r.id}`}
-            style={styles.ruleRemove}>
-            <Icon
-              name={{ ios: 'xmark', android: 'close' }}
-              tintColor={colors.textMuted}
-              size={18}
-            />
-          </Pressable>
-        </View>
-      ))}
-      {remove.isError && (
-        <Text style={styles.error} accessibilityRole="alert">
-          {pocketErrorMessage(remove.error)}
-        </Text>
-      )}
-    </Card>
-  );
-}
-
 const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   pad: { padding: space.lg },
@@ -252,16 +201,5 @@ const useStyles = makeStyles((colors) => ({
   amount: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: space.sm },
   heroText: { fontSize: fontSize.body, fontWeight: '600' },
   muted: { fontSize: fontSize.body, color: colors.textMuted, lineHeight: 22 },
-  rules: { gap: space.xs },
-  rulesTitle: { fontSize: fontSize.body, fontWeight: '700', color: colors.text },
-  rule: { flexDirection: 'row', alignItems: 'center', minHeight: minTap },
-  ruleName: { flex: 1, fontSize: fontSize.body, color: colors.text },
-  ruleRemove: {
-    minWidth: minTap,
-    minHeight: minTap,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  error: { fontSize: fontSize.body, color: colors.overBudget },
   footer: { height: space.xxl },
 }));

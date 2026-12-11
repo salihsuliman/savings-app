@@ -370,3 +370,18 @@ One entry per phase: what was built, what was checked, anything deferred.
 - VoiceOver itself wasn't run. Labels and contrast are covered by tests.
 
 **Done when:** Salih has used it for a week of real spending.
+
+## Feedback from real use (11 Dec 2026)
+
+Salih asked for three things. Migration `20261211220000_home_choices.sql` (pushed).
+
+- **Any transaction can go in a pocket or savings bucket**, moves between your own accounts included, with the same "Every time / Just this one" choice.
+  - Moves and money in stay out of pockets unless put there. They can be taken out again; spending can't, because it always has a pocket.
+  - A rule applies only to the kind of transaction it came from, so "every time" for money sent to Sam doesn't catch money Sam sends back.
+  - Money that comes back into a pocket lowers its total, so a refund can now be set against the pocket it belongs to.
+  - A bucket that follows an account's balance can't take transactions, because the balance already includes them.
+  - Syncs used to strip pockets from anything that wasn't spending; they now leave the user's choices alone.
+- **Customise Home** (from Home's header or the button at the bottom): hide a card, or show it without its amount; switch off whole sections. Hidden cards are left out of Total balance. Their spending now counts in "You spent", which it didn't before.
+- **"Count as spent"** on each pocket, there or in the pocket's form. Off leaves it out of "You spent" and out of "left for N days". Savings buckets never count. The card says what's left out.
+
+Checked: Jest 158/158, database 105/105, and the new `choices` device flow on iPhone SE and 16 Pro Max.

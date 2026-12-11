@@ -69,7 +69,14 @@ function tx(p: Partial<FeedRow>): FeedRow {
     brand_domain: null,
     category_source: 'ai',
     account: { id: 'a1', name: 'Current', institution: 'Lloyds Personal', kind: 'current' },
-    pocket: { id: 'p1', name: 'Snacks', emoji: '🍫', color: 'amber' },
+    pocket: {
+      id: 'p1',
+      name: 'Snacks',
+      emoji: '🍫',
+      color: 'amber',
+      kind: 'spending',
+      in_total: true,
+    },
     ...p,
   };
 }
@@ -107,9 +114,15 @@ describe('TransactionRow', () => {
     expect(screen.getByText('Pending')).toBeTruthy();
     expect(screen.getByTestId('tx-row-tx1').props.accessibilityLabel).toContain('pending');
   });
-  it('never puts a pocket on a transfer, even if one is set', async () => {
+  it('shows the pocket a transfer was put in, or that it is a transfer', async () => {
     await render(<TransactionRow tx={tx({ kind: 'transfer', amount: -250 })} onPress={() => {}} />);
-    expect(screen.queryByText('Snacks', { exact: false })).toBeNull();
+    expect(screen.getByText('Snacks', { exact: false })).toBeTruthy();
+    await render(
+      <TransactionRow
+        tx={tx({ id: 'tx2', kind: 'transfer', amount: -250, pocket: null })}
+        onPress={() => {}}
+      />,
+    );
     expect(screen.getByText('Transfer')).toBeTruthy();
   });
 });

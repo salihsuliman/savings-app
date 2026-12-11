@@ -29,7 +29,7 @@ export function TransactionRow({ tx, onPress, showAccount }: Props) {
   const name = displayName(tx);
   const pence = toPence(tx.amount);
   const moneyIn = pence > 0;
-  const pocket = tx.kind === 'spend' ? tx.pocket : null;
+  const pocket = tx.pocket;
   const what = pocket ? `${pocket.name} pocket` : kindLabel[tx.kind];
   const a11y = [
     name,

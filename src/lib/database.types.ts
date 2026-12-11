@@ -15,6 +15,7 @@ export type Database = {
           currency: string;
           endute_account_id: string;
           endute_status: string | null;
+          hide_amount: boolean;
           id: string;
           institution: string;
           is_hidden: boolean;
@@ -39,6 +40,7 @@ export type Database = {
           currency?: string;
           endute_account_id: string;
           endute_status?: string | null;
+          hide_amount?: boolean;
           id?: string;
           institution: string;
           is_hidden?: boolean;
@@ -63,6 +65,7 @@ export type Database = {
           currency?: string;
           endute_account_id?: string;
           endute_status?: string | null;
+          hide_amount?: boolean;
           id?: string;
           institution?: string;
           is_hidden?: boolean;
@@ -132,6 +135,7 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
+          kind: string;
           match_key: string;
           pocket_id: string;
           source: string;
@@ -141,6 +145,7 @@ export type Database = {
         Insert: {
           created_at?: string;
           id?: string;
+          kind?: string;
           match_key: string;
           pocket_id: string;
           source: string;
@@ -150,6 +155,7 @@ export type Database = {
         Update: {
           created_at?: string;
           id?: string;
+          kind?: string;
           match_key?: string;
           pocket_id?: string;
           source?: string;
@@ -174,6 +180,7 @@ export type Database = {
           description: string | null;
           emoji: string | null;
           id: string;
+          in_total: boolean;
           is_system: boolean;
           kind: string;
           linked_account_id: string | null;
@@ -191,6 +198,7 @@ export type Database = {
           description?: string | null;
           emoji?: string | null;
           id?: string;
+          in_total?: boolean;
           is_system?: boolean;
           kind?: string;
           linked_account_id?: string | null;
@@ -208,6 +216,7 @@ export type Database = {
           description?: string | null;
           emoji?: string | null;
           id?: string;
+          in_total?: boolean;
           is_system?: boolean;
           kind?: string;
           linked_account_id?: string | null;
@@ -500,8 +509,10 @@ export type Database = {
           balance: number | null;
           balance_fetched_at: string | null;
           currency: string | null;
+          hide_amount: boolean | null;
           id: string | null;
           institution: string | null;
+          is_hidden: boolean | null;
           kind: string | null;
           last_synced_at: string | null;
           name: string | null;
@@ -515,6 +526,10 @@ export type Database = {
       };
     };
     Functions: {
+      can_hold_transactions: {
+        Args: { p: Database['public']['Tables']['pockets']['Row'] };
+        Returns: boolean;
+      };
       current_period: {
         Args: never;
         Returns: {
@@ -578,6 +593,10 @@ export type Database = {
       };
       set_transaction_kinds: {
         Args: { p_changes: Json; p_user_id: string };
+        Returns: number;
+      };
+      spending_total: {
+        Args: { period_end: string; period_start: string };
         Returns: number;
       };
       sync_health: { Args: never; Returns: Json };

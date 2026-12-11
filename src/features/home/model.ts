@@ -14,8 +14,6 @@ export type HomeNumbers = {
   /** Current and savings balances added up (credit cards are shown as spend instead). */
   balancePence: number;
   balanceAccounts: number;
-  /** Spending this period across every visible account, cards included. */
-  spentPence: number;
   /** Sum of pocket budgets; null when no pocket has a budget yet. */
   budgetPence: number | null;
   /** Budget minus spending in budgeted pockets; negative when over. */
@@ -25,6 +23,7 @@ export type HomeNumbers = {
   currency: string;
 };
 
+/** `accounts` are the ones shown on Home; `pockets` the ones that count as spent. */
 export function homeNumbers(accounts: AccountOverview[], pockets: PocketSummary[]): HomeNumbers {
   const cash = accounts.filter((a) => a.kind === 'current' || a.kind === 'savings');
   const budgeted = pockets.filter((p) => (p.monthly_budget ?? 0) > 0);
@@ -41,10 +40,16 @@ export function homeNumbers(accounts: AccountOverview[], pockets: PocketSummary[
   return {
     balancePence: cash.reduce((t, a) => t + toPence(a.balance), 0),
     balanceAccounts: cash.length,
-    spentPence: accounts.reduce((t, a) => t + toPence(a.spent_this_period), 0),
     budgetPence,
     leftPence: budgetPence === null ? null : budgetPence - spentInBudgeted,
     updatedAt,
     currency: accounts[0]?.currency ?? 'GBP',
   };
+}
+
+/** Under "You spent": which pockets were left out, so the number is never a mystery. */
+export function spentCaption(leftOut: string[]): string {
+  if (leftOut.length === 0) return 'Across all your accounts and cards';
+  if (leftOut.length <= 2) return `Not counting ${leftOut.join(' or ')}`;
+  return `Not counting ${leftOut.length} pockets`;
 }

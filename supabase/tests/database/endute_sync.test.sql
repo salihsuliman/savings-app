@@ -48,8 +48,8 @@ select is((select description from public.transactions where endute_transaction_
   'bank fields are refreshed');
 select is((select pocket_id from public.transactions where endute_transaction_id = 'e-1'),
   '20000000-0000-0000-0000-0000000000e1'::uuid, 'the user''s pocket choice survives a resync');
-select is((select pocket_id from public.transactions where endute_transaction_id = 'e-2'), null::uuid,
-  'a row that becomes a transfer loses its pocket');
+select is((select pocket_id from public.transactions where endute_transaction_id = 'e-2'),
+  '20000000-0000-0000-0000-0000000000e1'::uuid, 'a row the user placed keeps its pocket, even if it becomes a transfer');
 
 -- Re-classification of an existing row.
 select is(public.set_transaction_kinds('00000000-0000-0000-0000-0000000000e1',
