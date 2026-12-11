@@ -1,14 +1,18 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useSession } from '@/features/auth/useSession';
 import { SetupScreen } from '@/features/setup/SetupScreen';
 import { appConfig } from '@/lib/config';
+import { createQueryClient, persistOptions, wipe } from '@/lib/queryCache';
 import { makeStyles, useTheme } from '@/theme/theme';
+
+// Expo Router shows this if any screen throws.
+export { ErrorScreen as ErrorBoundary } from '@/components/ErrorScreen';
 
 export default function RootLayout() {
   return (
@@ -43,10 +47,16 @@ function App() {
     };
   }, [scheme, colors]);
 
-  const [queryClient] = useState(
-    () => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } }),
-  );
+  const [queryClient] = useState(createQueryClient);
   const session = useSession();
+
+  // Undefined until the session has loaded; null when signed out.
+  const userId = session.status === 'ready' ? (session.session?.user.id ?? null) : undefined;
+  const lastUser = useRef(userId);
+  useEffect(() => {
+    if (lastUser.current !== undefined && lastUser.current !== userId) wipe(queryClient);
+    lastUser.current = userId;
+  }, [userId, queryClient]);
 
   if (session.status === 'loading') {
     return (
@@ -58,7 +68,9 @@ function App() {
 
   const signedIn = session.session !== null;
   return (
-    <QueryClientProvider client={queryClient}>
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={persistOptions(userId ?? null)}>
       <ThemeProvider value={navigationTheme}>
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Protected guard={signedIn}>
@@ -85,7 +97,7 @@ function App() {
           <Stack.Screen name="auth/callback" />
         </Stack>
       </ThemeProvider>
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   );
 }
 

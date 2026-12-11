@@ -1,0 +1,14 @@
+# Shared step: open the app on Home. The matrix script signs in once per device first, and
+# tests run on a Release build, so there is no dev launcher to get past.
+appId: ${APP_ID}
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: 'home-screen'
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible:
+      id: 'home-loading'
+    timeout: 30000

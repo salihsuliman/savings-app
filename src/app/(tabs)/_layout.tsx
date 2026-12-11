@@ -1,15 +1,13 @@
 import { Tabs } from 'expo-router';
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import type { ColorValue } from 'react-native';
 
 import { useRenewalReminders } from '@/features/accounts/useReminders';
 import { useTheme } from '@/theme/theme';
-
-type IconName = SymbolViewProps['name'];
+import { Icon, type IconName } from '@/components/Icon';
 
 function icon(name: IconName) {
   function TabIcon({ color, size }: { color: ColorValue; size: number }) {
-    return <SymbolView name={name} tintColor={color} size={size} />;
+    return <Icon name={name} tintColor={color} size={size} />;
   }
   return TabIcon;
 }
@@ -22,6 +20,8 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        // As iOS does: the bar is a fixed height, so bigger labels would only be cut off.
+        tabBarAllowFontScaling: false,
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },

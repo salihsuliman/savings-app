@@ -1,6 +1,5 @@
 import { FlashList } from '@shopify/flash-list';
 import { router, useLocalSearchParams } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,6 +15,7 @@ import { usePocketOptions, useTransactionFeed } from '@/features/transactions/qu
 import { useRefresh } from '@/features/sync/useSync';
 import { makeStyles, useTheme } from '@/theme/theme';
 import { fontSize, minTap, radius, space } from '@/theme/tokens';
+import { Icon } from '@/components/Icon';
 
 function useDebounced<T>(value: T, ms: number): T {
   const [debounced, setDebounced] = useState(value);
@@ -58,7 +58,7 @@ export default function TransactionsScreen() {
     <SafeAreaView style={styles.safe} edges={['top']} testID="transactions-screen">
       <ScreenTitle title="Transactions" />
       <View style={styles.searchBox}>
-        <SymbolView
+        <Icon
           name={{ ios: 'magnifyingglass', android: 'search' }}
           tintColor={colors.textMuted}
           size={18}
@@ -67,7 +67,7 @@ export default function TransactionsScreen() {
           testID="transactions-search"
           value={search}
           onChangeText={setSearch}
-          placeholder="Search merchants and descriptions"
+          placeholder="Search"
           placeholderTextColor={colors.textMuted}
           accessibilityLabel="Search transactions"
           returnKeyType="search"
@@ -138,6 +138,8 @@ export default function TransactionsScreen() {
             if (feed.hasNextPage && !feed.isFetchingNextPage) feed.fetchNextPage();
           }}
           onEndReachedThreshold={0.5}
+          // For chat-style lists; here it made the first rows jump as they were laid out.
+          maintainVisibleContentPosition={{ disabled: true }}
           refreshing={refresh.refreshing}
           onRefresh={refresh.onRefresh}
           keyboardDismissMode="on-drag"

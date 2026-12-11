@@ -1,5 +1,4 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -18,6 +17,7 @@ import { longDate, toPence } from '@/lib/format';
 import { hapticSuccess } from '@/lib/haptics';
 import { makeStyles, useTheme } from '@/theme/theme';
 import { fontSize, maxFontScale, minTap, radius, space } from '@/theme/tokens';
+import { Icon } from '@/components/Icon';
 
 /** Transaction sheet: everything about one transaction, and moving it to another pocket. */
 export default function TransactionSheet() {
@@ -48,7 +48,7 @@ export default function TransactionSheet() {
           accessibilityLabel="Close"
           testID="transaction-close"
           style={styles.close}>
-          <SymbolView name={{ ios: 'xmark', android: 'close' }} tintColor={colors.text} size={20} />
+          <Icon name={{ ios: 'xmark', android: 'close' }} tintColor={colors.text} size={20} />
         </Pressable>
       </View>
 

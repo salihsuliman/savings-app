@@ -1,6 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { ColorPicker, EmojiPicker, Field, FormError, FormScreen, Input } from '@/components/form';
@@ -14,7 +13,8 @@ import {
   toForm,
   validateForm,
 } from '@/features/pockets/model';
-import { useArchivePocket, usePockets, useSavePocket } from '@/features/pockets/queries';
+import { ArchiveButton } from '@/features/pockets/ArchiveButton';
+import { usePockets, useSavePocket } from '@/features/pockets/queries';
 import { hapticSuccess } from '@/lib/haptics';
 
 /** Create a pocket, or edit the one in `id`. */
@@ -46,9 +46,6 @@ function Form({ pocket, all }: { pocket: Pocket | null; all: Pocket[] }) {
   const [form, setForm] = useState(() => toForm(pocket, all));
   const [errors, setErrors] = useState<FormErrors>({});
   const save = useSavePocket();
-  const archive = useArchivePocket();
-  const busy = save.isPending || archive.isPending;
-  const failed = save.error ?? archive.error;
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
 
   const submit = () => {
@@ -69,25 +66,6 @@ function Form({ pocket, all }: { pocket: Pocket | null; all: Pocket[] }) {
       },
     );
   };
-
-  const confirmArchive = () =>
-    Alert.alert(
-      `Archive ${pocket!.name}?`,
-      'Its past transactions stay in it. New spending will go to Other. You can restore it any time.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Archive',
-          style: 'destructive',
-          onPress: () =>
-            archive.mutate(
-              { id: pocket!.id, archived: true },
-              // Back past the form and the pocket's own screen.
-              { onSuccess: () => router.dismissTo('/pockets') },
-            ),
-        },
-      ],
-    );
 
   return (
     <>
@@ -131,21 +109,21 @@ function Form({ pocket, all }: { pocket: Pocket | null; all: Pocket[] }) {
         />
       </Field>
 
-      {failed && <FormError testID="pocket-save-error">{pocketErrorMessage(failed)}</FormError>}
+      {save.isError && (
+        <FormError testID="pocket-save-error">{pocketErrorMessage(save.error)}</FormError>
+      )}
       <Button
         label={pocket ? 'Save' : 'Create pocket'}
         onPress={submit}
         loading={save.isPending}
-        disabled={busy}
         testID="pocket-save"
       />
       {pocket && !pocket.is_system && !pocket.archived_at && (
-        <Button
+        <ArchiveButton
+          pocket={pocket}
           label="Archive pocket"
-          variant="secondary"
-          onPress={confirmArchive}
-          loading={archive.isPending}
-          disabled={busy}
+          warning="Its past transactions stay in it. New spending will go to Other. You can restore it any time."
+          disabled={save.isPending}
           testID="pocket-archive"
         />
       )}

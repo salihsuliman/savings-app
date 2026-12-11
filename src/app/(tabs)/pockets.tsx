@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -19,6 +18,7 @@ import { daysLeftInPeriod } from '@/lib/format';
 import { hapticTick } from '@/lib/haptics';
 import { makeStyles, useTheme } from '@/theme/theme';
 import { fontSize, minTap, radius, space } from '@/theme/tokens';
+import { Icon, type IconName } from '@/components/Icon';
 
 const openPocket = (id: string) => router.push({ pathname: '/pocket/[id]', params: { id } });
 const newPocket = () => router.push('/pocket-form');
@@ -259,7 +259,7 @@ function IconButton({
   testID,
 }: {
   label: string;
-  name: SymbolViewProps['name'];
+  name: IconName;
   onPress: () => void;
   disabled?: boolean;
   testID: string;
@@ -276,7 +276,7 @@ function IconButton({
       accessibilityState={{ disabled: !!disabled }}
       testID={testID}
       style={[styles.icon, disabled && styles.disabled]}>
-      <SymbolView name={name} tintColor={colors.accent} size={22} />
+      <Icon name={name} tintColor={colors.accent} size={22} />
     </Pressable>
   );
 }
@@ -315,7 +315,12 @@ const useStyles = makeStyles((colors) => ({
   },
   disabled: { opacity: 0.3 },
   savings: { gap: space.md, paddingHorizontal: space.lg, marginTop: space.md },
-  savingsHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  savingsHead: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   savingsTitle: { fontSize: fontSize.title, fontWeight: '700', color: colors.text },
   sectionTitle: {
     fontSize: fontSize.title,

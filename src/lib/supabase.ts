@@ -5,6 +5,7 @@ import { AppState, Platform } from 'react-native';
 
 import { appConfig } from '@/lib/config';
 import type { Database } from '@/lib/database.types';
+import { fetchWithTimeout } from '@/lib/fetchWithTimeout';
 
 export type DB = SupabaseClient<Database>;
 
@@ -21,6 +22,7 @@ export function getSupabase(): DB {
       appConfig.config.supabaseUrl,
       appConfig.config.supabaseAnonKey,
       {
+        global: { fetch: fetchWithTimeout },
         auth: {
           storage: localStorage,
           autoRefreshToken: true,

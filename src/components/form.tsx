@@ -1,9 +1,6 @@
 /** Pieces shared by the create and edit screens. */
 import { router } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import {
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { POCKET_COLORS, POCKET_EMOJI } from '@/features/pockets/model';
 import { makeStyles, useTheme } from '@/theme/theme';
 import { fontSize, maxFontScale, minTap, type PocketColor, radius, space } from '@/theme/tokens';
+import { Icon } from './Icon';
 
 /** A modal screen with a title and a close button. */
 export function FormScreen({
@@ -32,33 +30,31 @@ export function FormScreen({
   const styles = useStyles();
   return (
     <SafeAreaView style={styles.safe} testID={testID}>
-      <KeyboardAvoidingView
-        style={styles.fill}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.head}>
-            <Text
-              style={styles.title}
-              accessibilityRole="header"
-              maxFontSizeMultiplier={maxFontScale.heading}>
-              {title}
-            </Text>
-            <Pressable
-              onPress={() => router.back()}
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-              testID={`${testID}-close`}
-              style={styles.close}>
-              <SymbolView
-                name={{ ios: 'xmark', android: 'close' }}
-                tintColor={colors.text}
-                size={20}
-              />
-            </Pressable>
-          </View>
-          {children}
-        </ScrollView>
-      </KeyboardAvoidingView>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        // iOS: keep the field being typed in above the keyboard.
+        automaticallyAdjustKeyboardInsets
+        // The number pad has no Done key, so scrolling puts it away.
+        keyboardDismissMode="on-drag">
+        <View style={styles.head}>
+          <Text
+            style={styles.title}
+            accessibilityRole="header"
+            maxFontSizeMultiplier={maxFontScale.heading}>
+            {title}
+          </Text>
+          <Pressable
+            onPress={() => router.back()}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+            testID={`${testID}-close`}
+            style={styles.close}>
+            <Icon name={{ ios: 'xmark', android: 'close' }} tintColor={colors.text} size={20} />
+          </Pressable>
+        </View>
+        {children}
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -157,7 +153,7 @@ export function ColorPicker({
             value === c && { borderColor: pocketColor(c).fg },
           ]}>
           {value === c && (
-            <SymbolView
+            <Icon
               name={{ ios: 'checkmark', android: 'check' }}
               tintColor={pocketColor(c).fg}
               size={18}
@@ -171,7 +167,6 @@ export function ColorPicker({
 
 const useStyles = makeStyles((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
-  fill: { flex: 1 },
   content: { padding: space.lg, gap: space.xl, paddingBottom: space.xxl * 2 },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   title: { flex: 1, fontSize: fontSize.heading, fontWeight: '700', color: colors.text },

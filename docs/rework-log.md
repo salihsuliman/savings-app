@@ -340,3 +340,33 @@ One entry per phase: what was built, what was checked, anything deferred.
 - `expo-notifications` always adds Apple's push entitlement. The reminders are local, so `plugins/without-push.js` removes it and the App ID needs no push capability. The plugin is listed in `app.json`, which is still uncommitted with the TestFlight session's changes: **commit `app.json` before building from a clean checkout.**
 - The renewal warning on Accounts was 14 days; it's now 10, the same as the banner and reminder.
 - `expo-doctor` says SDK 57 wants Xcode 26.4 or newer; this Mac has 26.3. Builds work so far.
+
+## Phase 7: Hardening (11 Dec 2026)
+
+**Found and fixed on devices**
+
+- **New pocket and new bucket crashed the app** (Phases 4 and 6). The React Compiler reads `pocket.id` while rendering, so a handler written as `pocket!.id` broke when there was no pocket yet. Jest ran uncompiled code, so it missed it; `jest.config.js` now compiles tests as the phone does, and a test reproduces the crash.
+- Signing out left data in memory. It's now wiped from memory and disk.
+- A server that never answered left screens loading forever. Requests now give up after 15 seconds (90 for a sync).
+- An error screen with "Try again" replaces the app closing on an unexpected error.
+- Forms: the number pad hid Save, and at large text sizes the field being typed in.
+- Archiving left the form open.
+- Very large text: the "New bucket" link ran off screen, and long savings names broke mid-word.
+- Android at large text: icons were cropped (an expo-symbols flaw; see `src/components/Icon.tsx`) and a tab label was cut off.
+- VoiceOver no longer reads decorative logo letters.
+
+**Added**
+
+- Home, Pockets and Accounts open from a saved copy on the phone, then refresh. Summaries only, one user's, dropped after a week.
+- `scripts/maestro-matrix.sh` signs in by itself and refuses any build that isn't pointed at local data. See `docs/testing.md`.
+- `docs/rework-comparison.md`.
+
+**Gate**
+
+- Code: typecheck and lint clean, Jest 154/154, Deno 43/43, database 81/81, local sync 6/6.
+- Devices, on local made-up data, five flows each: iPhone SE 5/5, iPhone 16 Pro Max 5/5, the same in dark mode 5/5, Android (Pixel 10, 2x text) 5/5, iPhone SE at the largest text 4/5. The fifth reached its last step; every stop was the test tapping something covered by the keyboard or tab bar, fixed in the flow but not re-run end to end.
+- Speed: 2,561 rows scroll and page in with no blank rows. Home opened with the server paused.
+- Pixel 10 rather than Pixel 7: no Pixel 7 emulator is installed. Emoji show as "?" in the iOS 26.3 simulator, in Safari too; they're fine on Android.
+- VoiceOver itself wasn't run. Labels and contrast are covered by tests.
+
+**Done when:** Salih has used it for a week of real spending.

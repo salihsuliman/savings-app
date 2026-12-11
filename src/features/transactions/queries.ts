@@ -17,6 +17,8 @@ export function useTransactionFeed(filter: FeedFilter) {
       'feed',
       { or, accountId: filter.accountId, pocketId: filter.pocketId },
     ],
+    // Each search and filter is its own list: don't hold on to them for long.
+    gcTime: 5 * 60_000,
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
       let q = getSupabase().from('transactions').select(FEED_SELECT);

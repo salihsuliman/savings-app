@@ -38,6 +38,7 @@ export function MerchantLogo({ name, size = 40, uri, emoji }: Props) {
     <View
       style={[styles.circle, round, { backgroundColor: c.bg }]}
       accessible={false}
+      accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants">
       <Text
         allowFontScaling={false}

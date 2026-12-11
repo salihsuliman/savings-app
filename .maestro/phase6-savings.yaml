@@ -1,16 +1,11 @@
 # Phase 6: create a savings bucket, log money in it, then archive it. Also the reminders switch.
 # Run once in light mode and once in dark mode.
 # Assumes a signed-in session on sandbox data (sign-in helper added in Phase 7).
-appId: com.kerenlabs.savings
+appId: ${APP_ID}
 tags:
   - phase6
 ---
-- launchApp
-- runFlow: _open-dev-bundle.yaml
-- extendedWaitUntil:
-    visible:
-      id: 'home-screen'
-    timeout: 90000
+- runFlow: _start.yaml
 - takeScreenshot: phase6-home
 - tapOn:
     id: 'tab-pockets'
@@ -18,16 +13,28 @@ tags:
     element:
       id: 'buckets-new'
     direction: DOWN
+    centerElement: true
 - takeScreenshot: phase6-pockets
 - tapOn:
     id: 'buckets-new'
 - tapOn:
     id: 'bucket-name'
 - inputText: 'Maestro savings'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'bucket-target'
+    direction: DOWN
+    centerElement: true
 - tapOn:
     id: 'bucket-target'
 - inputText: '500'
 - takeScreenshot: phase6-bucket-form
+- scrollUntilVisible:
+    element:
+      id: 'bucket-manual'
+    direction: DOWN
+    centerElement: true
 - tapOn:
     id: 'bucket-manual'
 - scrollUntilVisible:
@@ -44,24 +51,45 @@ tags:
     element:
       text: 'Maestro savings.*'
     direction: DOWN
+    visibilityPercentage: 50
+# At very large text the card can be taller than the screen, so go to the end of the list.
+- repeat:
+    times: 5
+    commands:
+      - swipe:
+          direction: UP
+          duration: 200
 - tapOn: 'Maestro savings.*'
 - extendedWaitUntil:
     visible:
       id: 'bucket-hero'
     timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: 'bucket-add'
+    direction: DOWN
 - tapOn:
     id: 'bucket-add'
 - tapOn:
     id: 'savings-entry-amount'
 - inputText: '50'
 - takeScreenshot: phase6-savings-entry
+# Scrolling puts the number pad away; at very large text it covers the button.
+- swipe:
+    start: 50%, 45%
+    end: 50%, 30%
 - tapOn:
     id: 'savings-entry-save'
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: 'bucket-entries'
-    timeout: 10000
+    direction: DOWN
+    visibilityPercentage: 50
 - takeScreenshot: phase6-bucket
+- scrollUntilVisible:
+    element:
+      id: 'bucket-edit'
+    direction: DOWN
 - tapOn:
     id: 'bucket-edit'
 - scrollUntilVisible:
@@ -77,8 +105,8 @@ tags:
     timeout: 15000
 - tapOn:
     id: 'tab-accounts'
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: 'accounts-reminders'
-    timeout: 15000
+    direction: DOWN
 - takeScreenshot: phase6-accounts

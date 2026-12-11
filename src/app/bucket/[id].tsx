@@ -1,5 +1,4 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BankLogo } from '@/components/BankLogo';
@@ -24,6 +23,7 @@ import { useRefresh } from '@/features/sync/useSync';
 import { dayLabel, formatMoney, moneyLabel, toPence } from '@/lib/format';
 import { makeStyles, useTheme } from '@/theme/theme';
 import { fontSize, minTap, radius, space } from '@/theme/tokens';
+import { Icon } from '@/components/Icon';
 
 /** One savings bucket: progress, when it should be done, and the money logged in it. */
 export default function BucketScreen() {
@@ -194,7 +194,7 @@ function Entries({ bucketId }: { bucketId: string }) {
               accessibilityLabel={`Delete ${moneyLabel(pence)} on ${day}`}
               testID={`entry-delete-${e.id}`}
               style={styles.entryDelete}>
-              <SymbolView
+              <Icon
                 name={{ ios: 'xmark', android: 'close' }}
                 tintColor={colors.textMuted}
                 size={18}

@@ -57,7 +57,7 @@ export function TransactionRow({ tx, onPress, showAccount }: Props) {
       accessibilityLabel={a11y}
       accessibilityHint="Opens the transaction details"
       onPress={() => onPress(tx.id)}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      style={({ pressed }) => [styles.row, stacked && styles.rowTop, pressed && styles.pressed]}>
       <MerchantLogo name={name} />
       <View style={styles.middle}>
         <View style={stacked ? styles.stack : styles.line}>
@@ -79,7 +79,7 @@ export function TransactionRow({ tx, onPress, showAccount }: Props) {
             <Text style={styles.caption}>{kindLabel[tx.kind]}</Text>
           )}
           {showAccount && tx.account && (
-            <Text style={styles.caption} numberOfLines={1}>
+            <Text style={styles.caption} numberOfLines={stacked ? undefined : 1}>
               {tx.account.name}
             </Text>
           )}
@@ -100,6 +100,7 @@ const useStyles = makeStyles((colors) => ({
     minHeight: minTap + 16,
     backgroundColor: colors.surface,
   },
+  rowTop: { alignItems: 'flex-start' },
   pressed: { backgroundColor: colors.surfaceMuted },
   middle: { flex: 1, gap: space.xs },
   line: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },

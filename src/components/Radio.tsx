@@ -1,8 +1,8 @@
-import { SymbolView } from 'expo-symbols';
 import { Pressable, Text, View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme/theme';
 import { fontSize, minTap, radius, space } from '@/theme/tokens';
+import { Icon } from './Icon';
 
 /** One option in a set. The selected one has a tick as well as a colour. */
 export function RadioRow({
@@ -37,7 +37,7 @@ export function RadioRow({
         {detail ? <Text style={styles.detail}>{detail}</Text> : null}
       </View>
       {selected && (
-        <SymbolView
+        <Icon
           name={{ ios: 'checkmark.circle.fill', android: 'check_circle' }}
           tintColor={colors.accent}
           size={22}

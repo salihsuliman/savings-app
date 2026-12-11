@@ -1,9 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { type BucketWithProgress, projectionText } from '@/features/savings/model';
 import { formatMoney, formatMoneyShort, moneyLabel } from '@/lib/format';
 import { useTheme } from '@/theme/theme';
-import { fontSize, minTap, radius, space } from '@/theme/tokens';
+import { fontSize, minTap, radius, space, stackedRowFontScale } from '@/theme/tokens';
 
 import { ProgressBar } from './ui';
 
@@ -16,6 +16,8 @@ export function SavingsCard({
   onPress: (id: string) => void;
 }) {
   const { colors, pocketColor } = useTheme();
+  // Side by side, a long name at a very large text size would break mid-word.
+  const stacked = useWindowDimensions().fontScale >= stackedRowFontScale;
   const c = pocketColor(bucket.color);
   const status = projectionText(bucket);
 
@@ -26,7 +28,7 @@ export function SavingsCard({
       accessibilityRole="button"
       accessibilityLabel={`${bucket.name}, ${moneyLabel(bucket.savedPence)} saved of ${moneyLabel(bucket.targetPence)}. ${status}`}
       style={({ pressed }) => [styles.card, { backgroundColor: c.bg }, pressed && styles.pressed]}>
-      <View style={styles.top}>
+      <View style={stacked ? styles.stack : styles.top}>
         <Text style={styles.emoji} accessible={false}>
           {bucket.emoji ?? '•'}
         </Text>
@@ -55,6 +57,7 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.85 },
   top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
+  stack: { gap: space.xs },
   emoji: { fontSize: 24 },
   name: { flexGrow: 1, flexShrink: 1, fontSize: fontSize.body, fontWeight: '600' },
   amount: { fontSize: fontSize.body, fontWeight: '600', fontVariant: ['tabular-nums'] },

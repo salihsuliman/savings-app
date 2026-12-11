@@ -1,4 +1,3 @@
-import { SymbolView } from 'expo-symbols';
 import { Pressable, Text, View } from 'react-native';
 
 import { useRefresh } from '@/features/sync/useSync';
@@ -8,6 +7,7 @@ import { fontSize, minTap, radius, space } from '@/theme/tokens';
 import { openEndute } from './endute';
 import { useConnections } from './queries';
 import { renewalNotices } from './renewals';
+import { Icon } from '@/components/Icon';
 
 /** On Home: banks whose access is about to run out, or has. Tapping opens Endute. */
 export function RenewalBanner() {
@@ -29,7 +29,7 @@ export function RenewalBanner() {
           accessibilityHint="Opens Endute"
           onPress={() => openEndute(refresh.onRefresh)}
           style={styles.banner}>
-          <SymbolView
+          <Icon
             name={{ ios: 'exclamationmark.triangle.fill', android: 'warning' }}
             tintColor={colors.warning}
             size={22}

@@ -17,6 +17,7 @@ export function BankLogo({ institution, size = 40 }: Props) {
       <View
         style={[styles.plate, { height: size, width: Math.round(size * 1.8) }]}
         accessible={false}
+        accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants">
         <Image source={bankLogos[key]} style={styles.wordmark} contentFit="contain" />
       </View>
@@ -34,6 +35,7 @@ export function BankLogo({ institution, size = 40 }: Props) {
         },
       ]}
       accessible={false}
+      accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants">
       <Text
         allowFontScaling={false}

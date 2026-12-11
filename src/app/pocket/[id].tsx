@@ -1,6 +1,5 @@
 import { FlashList } from '@shopify/flash-list';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -30,6 +29,7 @@ import { useTransactionFeed } from '@/features/transactions/queries';
 import { daysLeftInPeriod, formatMoneyShort, longDate, moneyLabel } from '@/lib/format';
 import { makeStyles, useTheme } from '@/theme/theme';
 import { fontSize, minTap, radius, space } from '@/theme/tokens';
+import { Icon } from '@/components/Icon';
 
 const openTransaction = (id: string) =>
   router.push({ pathname: '/transaction/[id]', params: { id } });
@@ -88,6 +88,8 @@ export default function PocketScreen() {
             if (feed.hasNextPage && !feed.isFetchingNextPage) feed.fetchNextPage();
           }}
           onEndReachedThreshold={0.5}
+          // For chat-style lists; here it made the first rows jump as they were laid out.
+          maintainVisibleContentPosition={{ disabled: true }}
           refreshing={refresh.refreshing}
           onRefresh={refresh.onRefresh}
           ListHeaderComponent={
@@ -224,7 +226,7 @@ function Rules({ pocketId }: { pocketId: string }) {
             accessibilityLabel={`Stop sending ${ruleName(r.match_key)} here`}
             testID={`rule-remove-${r.id}`}
             style={styles.ruleRemove}>
-            <SymbolView
+            <Icon
               name={{ ios: 'xmark', android: 'close' }}
               tintColor={colors.textMuted}
               size={18}

@@ -294,6 +294,7 @@ const useStyles = makeStyles((colors) => ({
   savings: { gap: space.md },
   sectionHead: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: space.lg,

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import { BankLogo } from '@/components/BankLogo';
 import { Button } from '@/components/Button';
@@ -9,7 +9,7 @@ import { RadioRow } from '@/components/Radio';
 import { ErrorState, ListSkeleton } from '@/components/ui';
 import { bankName } from '@/features/accounts/banks';
 import { NAME_MAX } from '@/features/pockets/model';
-import { useArchivePocket } from '@/features/pockets/queries';
+import { ArchiveButton } from '@/features/pockets/ArchiveButton';
 import {
   type Bucket,
   bucketErrorMessage,
@@ -50,9 +50,6 @@ function Form({ bucket, all }: { bucket: Bucket | null; all: Bucket[] }) {
   const [errors, setErrors] = useState<{ name?: string; target?: string }>({});
   const accounts = useLinkableAccounts();
   const save = useSaveBucket();
-  const archive = useArchivePocket();
-  const busy = save.isPending || archive.isPending;
-  const failed = save.error ?? archive.error;
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
 
   // An account can feed only one bucket, so leave out the ones other buckets use.
@@ -79,20 +76,6 @@ function Form({ bucket, all }: { bucket: Bucket | null; all: Bucket[] }) {
       },
     );
   };
-
-  const confirmArchive = () =>
-    Alert.alert(`Archive ${bucket!.name}?`, 'You can restore it any time.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Archive',
-        style: 'destructive',
-        onPress: () =>
-          archive.mutate(
-            { id: bucket!.id, archived: true },
-            { onSuccess: () => router.dismissTo('/pockets') },
-          ),
-      },
-    ]);
 
   return (
     <>
@@ -148,21 +131,21 @@ function Form({ bucket, all }: { bucket: Bucket | null; all: Bucket[] }) {
         <ColorPicker value={form.color} onChange={(color) => set({ color })} />
       </Field>
 
-      {failed && <FormError testID="bucket-save-error">{bucketErrorMessage(failed)}</FormError>}
+      {save.isError && (
+        <FormError testID="bucket-save-error">{bucketErrorMessage(save.error)}</FormError>
+      )}
       <Button
         label={bucket ? 'Save' : 'Create bucket'}
         onPress={submit}
         loading={save.isPending}
-        disabled={busy}
         testID="bucket-save"
       />
       {bucket && !bucket.archived_at && (
-        <Button
+        <ArchiveButton
+          pocket={bucket}
           label="Archive bucket"
-          variant="secondary"
-          onPress={confirmArchive}
-          loading={archive.isPending}
-          disabled={busy}
+          warning="You can restore it any time."
+          disabled={save.isPending}
           testID="bucket-archive"
         />
       )}

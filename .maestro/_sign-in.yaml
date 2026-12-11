@@ -1,0 +1,17 @@
+# Ask for a sign-in link. The matrix script then collects it from the local test inbox.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: 'sign-in-email'
+    timeout: 60000
+- tapOn:
+    id: 'sign-in-email'
+- inputText: 'dev@example.test'
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: 'sign-in-sent'
+    timeout: 20000

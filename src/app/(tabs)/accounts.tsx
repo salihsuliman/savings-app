@@ -21,7 +21,7 @@ import {
   useSetAccountHidden,
 } from '@/features/accounts/queries';
 import { useConfigStatus, useLastSync, useRefresh } from '@/features/sync/useSync';
-import { moneyLabel, relativeTime, shortDate, toPence } from '@/lib/format';
+import { relativeTime, shortDate, toPence } from '@/lib/format';
 import { makeStyles, useTheme } from '@/theme/theme';
 import { fontSize, minTap, radius, space } from '@/theme/tokens';
 
@@ -211,9 +211,6 @@ function AccountRow({ account }: { account: ConnectionAccount }) {
           value={!account.is_hidden}
           onValueChange={(visible) => setHidden.mutate({ id: account.id, hidden: !visible })}
           accessibilityLabel={`Show ${account.name} on Home`}
-          accessibilityHint={
-            account.balance === null ? undefined : `Balance ${moneyLabel(pence, account.currency)}`
-          }
           trackColor={{ true: colors.accentFill }}
         />
       </View>

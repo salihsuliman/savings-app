@@ -1,0 +1,10 @@
+# After the sign-in link is opened: iOS may ask first. Then wait for Home.
+appId: ${APP_ID}
+---
+- tapOn:
+    text: 'Open'
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: 'home-screen'
+    timeout: 45000

@@ -1,9 +1,9 @@
 import { Link } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { Pressable, Text, View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme/theme';
 import { fontSize, maxFontScale, minTap, radius, space } from '@/theme/tokens';
+import { Icon } from './Icon';
 
 /** Large screen title with an optional action on the right. */
 export function ScreenTitle({ title, right }: { title: string; right?: React.ReactNode }) {
@@ -34,11 +34,7 @@ export function SettingsButton() {
         accessibilityLabel="Settings"
         hitSlop={8}
         style={styles.iconButton}>
-        <SymbolView
-          name={{ ios: 'gearshape', android: 'settings' }}
-          tintColor={colors.text}
-          size={24}
-        />
+        <Icon name={{ ios: 'gearshape', android: 'settings' }} tintColor={colors.text} size={24} />
       </Pressable>
     </Link>
   );
@@ -68,11 +64,7 @@ export function SyncNotice({
         testID="sync-notice-dismiss"
         hitSlop={8}
         style={styles.iconButton}>
-        <SymbolView
-          name={{ ios: 'xmark', android: 'close' }}
-          tintColor={colors.warning}
-          size={18}
-        />
+        <Icon name={{ ios: 'xmark', android: 'close' }} tintColor={colors.warning} size={18} />
       </Pressable>
     </View>
   );

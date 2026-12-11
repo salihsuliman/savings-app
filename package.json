@@ -6,7 +6,9 @@
     "@expo/ui": "~57.0.26",
     "@shopify/flash-list": "2.0.2",
     "@supabase/supabase-js": "^2.120.0",
+    "@tanstack/query-sync-storage-persister": "^5.108.7",
     "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-query-persist-client": "^5.108.7",
     "expo": "~57.0.34",
     "expo-constants": "~57.0.25",
     "expo-dev-client": "~57.0.22",
@@ -67,12 +69,5 @@
     "sync:now": "supabase db query --linked \"select public.trigger_endute_sync()\" >/dev/null && echo 'Sync requested. Results in a few seconds: npm run verify:sync'",
     "setup:cron": "./scripts/setup-sync-cron.sh"
   },
-  "private": true,
-  "jest": {
-    "preset": "jest-expo",
-    "testPathIgnorePatterns": [
-      "/node_modules/",
-      "/supabase/"
-    ]
-  }
+  "private": true
 }

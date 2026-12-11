@@ -1,15 +1,10 @@
 # Phase 4: create a pocket, move a transaction into it, then archive it.
 # Assumes a signed-in session on sandbox data (sign-in helper added in Phase 7).
-appId: com.kerenlabs.savings
+appId: ${APP_ID}
 tags:
   - phase4
 ---
-- launchApp
-- runFlow: _open-dev-bundle.yaml
-- extendedWaitUntil:
-    visible:
-      id: 'home-screen'
-    timeout: 90000
+- runFlow: _start.yaml
 - tapOn:
     id: 'tab-pockets'
 - extendedWaitUntil:
@@ -22,12 +17,16 @@ tags:
 - tapOn:
     id: 'pocket-name'
 - inputText: 'Maestro test'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: 'pocket-budget'
+    direction: DOWN
+    centerElement: true
 - tapOn:
     id: 'pocket-budget'
 - inputText: '50'
 - takeScreenshot: phase4-pocket-form
-- tapOn:
-    id: 'pocket-form' # dismiss the keyboard
 - scrollUntilVisible:
     element:
       id: 'pocket-save'
@@ -54,6 +53,7 @@ tags:
     element:
       text: 'Maestro test'
     direction: DOWN
+    centerElement: true
 - tapOn: 'Maestro test'
 - extendedWaitUntil:
     visible:
@@ -77,12 +77,17 @@ tags:
     element:
       text: 'Maestro test.*'
     direction: DOWN
+    centerElement: true
 - tapOn: 'Maestro test.*'
 - extendedWaitUntil:
     visible:
       id: 'pocket-hero'
     timeout: 10000
 - takeScreenshot: phase4-pocket-detail
+- scrollUntilVisible:
+    element:
+      id: 'pocket-edit'
+    direction: DOWN
 - tapOn:
     id: 'pocket-edit'
 - scrollUntilVisible:

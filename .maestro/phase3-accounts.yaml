@@ -1,14 +1,9 @@
 # Phase 3: Accounts, connection status, show-on-Home toggle and pull-to-refresh.
-appId: com.kerenlabs.savings
+appId: ${APP_ID}
 tags:
   - phase3
 ---
-- launchApp
-- runFlow: _open-dev-bundle.yaml
-- extendedWaitUntil:
-    visible:
-      id: 'home-screen'
-    timeout: 90000
+- runFlow: _start.yaml
 - tapOn:
     id: 'tab-accounts'
 - extendedWaitUntil:
