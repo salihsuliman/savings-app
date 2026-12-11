@@ -1,7 +1,7 @@
 /** Pocket shapes and pure helpers. */
 import type { PocketSummary } from '@/features/home/model';
 import { toPence } from '@/lib/format';
-import { pocketColors, type PocketColor } from '@/theme/tokens';
+import { isPocketColor, type PocketColor, pocketColorNames } from '@/theme/tokens';
 
 export type Pocket = {
   id: string;
@@ -38,9 +38,12 @@ export const POCKET_EMOJI = [
   '🛒', '🍫', '🍜', '☕', '🍻', '🏠', '💡', '📱', '🚆', '🚗', '⛽', '✈️',
   '🏝️', '🎬', '🎮', '🎵', '📚', '👕', '💇', '💊', '🏋️', '🐾', '👶', '🎁',
   '🛠️', '🧹', '💻', '🎓', '💼', '🧾', '💳', '❤️',
+  '🎯',
+  '💍',
+  '🏦',
 ] as const; // prettier-ignore
 
-export const POCKET_COLORS = Object.keys(pocketColors) as PocketColor[];
+export const POCKET_COLORS = pocketColorNames;
 
 export const NAME_MAX = 40;
 export const DESCRIPTION_MAX = 140;
@@ -76,7 +79,7 @@ export function toForm(pocket: Pocket | null, existing: Pick<Pocket, 'color'>[] 
     return {
       name: pocket.name,
       emoji: pocket.emoji ?? POCKET_EMOJI[0],
-      color: pocket.color && pocket.color in pocketColors ? (pocket.color as PocketColor) : 'slate',
+      color: isPocketColor(pocket.color) ? pocket.color : 'slate',
       budget: pocket.monthly_budget === null ? '' : budgetText(pocket.monthly_budget),
       description: pocket.description ?? '',
     };

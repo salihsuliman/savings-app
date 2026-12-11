@@ -310,3 +310,33 @@ One entry per phase: what was built, what was checked, anything deferred.
 - Nothing was deployed or pushed. The unfinished code is in a local git stash named "Phase 5 AI sorting (scrapped 11 Dec 2026, unfinished)".
 - "Apply to past transactions", planned for this phase, was already built in Phase 4.
 - The app no longer mentions AI sorting on the Pockets screen or the pocket form.
+
+## Phase 6: Savings buckets, renewals, dark mode and polish (11 Dec 2026)
+
+**Built**
+
+- Savings buckets:
+  - Migration `20261211200000_savings.sql` (pushed): a `savings_entries` table with RLS, `savings_summary()`, and a rule that an account feeds only one bucket.
+  - Progress comes from a linked current or savings account's balance, or from money logged by hand. No money moves.
+  - The finish date uses the pace of the last 90 days. It needs 14 days of history first, and the opening amount isn't counted as pace.
+  - A Savings section on the Pockets tab and on Home, a bucket screen, and forms to create, edit and log money.
+- Bank renewals:
+  - A banner on Home from 10 days before access ends, or when a bank stops syncing. Tapping it opens Endute and syncs on return.
+  - Local notifications 10 days and 1 day before, at 10 am. Off until the user turns them on, on Accounts or in Settings. Cancelled on sign-out.
+- Dark mode: follows the phone. Components read colours through `useTheme` / `makeStyles` (`src/theme/theme.ts`); `tokens.ts` holds both palettes.
+- Polish: haptics on saves, moves, reordering and a finished refresh. Progress bars slide to their new value, or jump when reduced motion is on.
+- Bank logos were done in Phase 3. No card art was supplied, so cards keep the bank's colour.
+
+**Gate** (device and screenshot checks wait for Phase 7, as agreed)
+
+- `npm run check`: typecheck and lint clean, Jest 142/142, Deno 43/43. `npm run test:db`: 81/81. `npm run test:sync-local`: 6/6.
+- Every text colour is tested at 4.5:1 or better in light and dark, on every surface and pocket colour it appears on.
+- The app's savings calls were run against local synthetic data through RLS: 8/8.
+- Maestro flow `phase6-savings` is written, to run in Phase 7 in both modes.
+
+**Notes**
+
+- New native modules: `expo-notifications` and `expo-haptics`, so this needs a new native build.
+- `expo-notifications` always adds Apple's push entitlement. The reminders are local, so `plugins/without-push.js` removes it and the App ID needs no push capability. The plugin is listed in `app.json`, which is still uncommitted with the TestFlight session's changes: **commit `app.json` before building from a clean checkout.**
+- The renewal warning on Accounts was 14 days; it's now 10, the same as the banner and reminder.
+- `expo-doctor` says SDK 57 wants Xcode 26.4 or newer; this Mac has 26.3. Builds work so far.

@@ -1,6 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
-import { colors, fontSize, minTap, radius, space } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme/theme';
+import { fontSize, minTap, radius, space } from '@/theme/tokens';
 
 type Props = {
   label: string;
@@ -12,6 +13,9 @@ type Props = {
 };
 
 export function Button({ label, onPress, testID, variant = 'primary', loading, disabled }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+
   const primary = variant === 'primary';
   const inactive = disabled || loading;
   return (
@@ -38,7 +42,7 @@ export function Button({ label, onPress, testID, variant = 'primary', loading, d
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   base: {
     minHeight: minTap + 4,
     borderRadius: radius.row,
@@ -47,7 +51,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  primary: { backgroundColor: colors.accent },
+  primary: { backgroundColor: colors.accentFill },
   secondary: {
     backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
@@ -57,4 +61,4 @@ const styles = StyleSheet.create({
   label: { fontSize: fontSize.body, fontWeight: '600', textAlign: 'center' },
   primaryLabel: { color: '#fff' },
   secondaryLabel: { color: colors.text },
-});
+}));

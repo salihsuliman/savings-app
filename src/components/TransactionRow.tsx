@@ -1,16 +1,9 @@
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 
 import { displayName, type FeedRow, kindLabel } from '@/features/transactions/model';
 import { moneyLabel, toPence } from '@/lib/format';
-import {
-  colors,
-  fontSize,
-  minTap,
-  pocketColor,
-  radius,
-  space,
-  stackedRowFontScale,
-} from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme/theme';
+import { fontSize, minTap, radius, space, stackedRowFontScale } from '@/theme/tokens';
 
 import { MerchantLogo } from './MerchantLogo';
 import { Money } from './Money';
@@ -28,6 +21,9 @@ type Props = {
  * never squeezed or cut off.
  */
 export function TransactionRow({ tx, onPress, showAccount }: Props) {
+  const { pocketColor } = useTheme();
+  const styles = useStyles();
+
   const { fontScale } = useWindowDimensions();
   const stacked = fontScale >= stackedRowFontScale;
   const name = displayName(tx);
@@ -94,7 +90,7 @@ export function TransactionRow({ tx, onPress, showAccount }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -122,4 +118,4 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     fontWeight: '600',
   },
-});
+}));

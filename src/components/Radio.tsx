@@ -1,7 +1,8 @@
 import { SymbolView } from 'expo-symbols';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { colors, fontSize, minTap, radius, space } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme/theme';
+import { fontSize, minTap, radius, space } from '@/theme/tokens';
 
 /** One option in a set. The selected one has a tick as well as a colour. */
 export function RadioRow({
@@ -19,6 +20,9 @@ export function RadioRow({
   onPress: () => void;
   testID: string;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+
   return (
     <Pressable
       testID={testID}
@@ -43,7 +47,7 @@ export function RadioRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -61,4 +65,4 @@ const styles = StyleSheet.create({
   text: { flex: 1, gap: 2 },
   label: { fontSize: fontSize.body, fontWeight: '600', color: colors.text },
   detail: { fontSize: fontSize.caption, color: colors.textMuted },
-});
+}));

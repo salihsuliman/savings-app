@@ -1,12 +1,15 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, fontSize, maxFontScale, radius, space } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { fontSize, maxFontScale, radius, space } from '@/theme/tokens';
 
 type Props = { missing: { key: string; reason: string }[] };
 
 /** Shown instead of the app when the EXPO_PUBLIC_ config is missing or still a placeholder. */
 export function SetupScreen({ missing }: Props) {
+  const styles = useStyles();
+
   return (
     <SafeAreaView style={styles.safe} testID="setup-screen">
       <ScrollView contentContainerStyle={styles.content}>
@@ -31,7 +34,7 @@ export function SetupScreen({ missing }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.xl, gap: space.lg },
   title: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
@@ -46,4 +49,4 @@ const styles = StyleSheet.create({
   },
   key: { fontSize: fontSize.body, fontWeight: '600', color: colors.text },
   reason: { fontSize: fontSize.caption, color: colors.overBudget },
-});
+}));

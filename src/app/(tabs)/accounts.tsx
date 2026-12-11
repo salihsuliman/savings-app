@@ -1,4 +1,3 @@
-import * as WebBrowser from 'expo-web-browser';
 import { RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -10,10 +9,11 @@ import { Card, EmptyState, ErrorState, ListSkeleton, StatusPill } from '@/compon
 import {
   bankName,
   connectionStatus,
-  ENDUTE_PORTAL_URL,
   RENEWAL_WARNING_DAYS,
   renewalDaysLeft,
 } from '@/features/accounts/banks';
+import { openEndute } from '@/features/accounts/endute';
+import { ReminderSwitch } from '@/features/accounts/ReminderSwitch';
 import {
   type Connection,
   type ConnectionAccount,
@@ -22,7 +22,8 @@ import {
 } from '@/features/accounts/queries';
 import { useConfigStatus, useLastSync, useRefresh } from '@/features/sync/useSync';
 import { moneyLabel, relativeTime, shortDate, toPence } from '@/lib/format';
-import { colors, fontSize, minTap, radius, space } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme/theme';
+import { fontSize, minTap, radius, space } from '@/theme/tokens';
 
 const kindName: Record<ConnectionAccount['kind'], string> = {
   current: 'Current account',
@@ -32,16 +33,15 @@ const kindName: Record<ConnectionAccount['kind'], string> = {
 };
 
 export default function AccountsScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
+
   const connections = useConnections();
   const lastSync = useLastSync();
   const config = useConfigStatus();
   const refresh = useRefresh();
 
-  const openPortal = async () => {
-    await WebBrowser.openBrowserAsync(ENDUTE_PORTAL_URL);
-    // Back from the portal: pick up any bank just linked or renewed.
-    refresh.onRefresh();
-  };
+  const openPortal = () => openEndute(refresh.onRefresh);
 
   const notSetUp = config.data && !config.data.bankSync;
   const synced = relativeTime(lastSync.data?.finished_at ?? lastSync.data?.started_at);
@@ -91,6 +91,7 @@ export default function AccountsScreen() {
                 testID="accounts-open-endute"
               />
             </View>
+            <ReminderSwitch testID="accounts-reminders" />
           </Card>
         </View>
 
@@ -126,6 +127,8 @@ export default function AccountsScreen() {
 }
 
 function ConnectionCard({ connection }: { connection: Connection }) {
+  const styles = useStyles();
+
   const status = connectionStatus(connection.status);
   const renewIn = renewalDaysLeft(connection.consent_renewal_due);
   const renewSoon = renewIn !== null && renewIn <= RENEWAL_WARNING_DAYS;
@@ -163,6 +166,9 @@ function ConnectionCard({ connection }: { connection: Connection }) {
 }
 
 function AccountRow({ account }: { account: ConnectionAccount }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+
   const setHidden = useSetAccountHidden();
   const card = account.kind === 'credit_card';
   const pence = toPence(account.balance);
@@ -208,14 +214,14 @@ function AccountRow({ account }: { account: ConnectionAccount }) {
           accessibilityHint={
             account.balance === null ? undefined : `Balance ${moneyLabel(pence, account.currency)}`
           }
-          trackColor={{ true: colors.accent }}
+          trackColor={{ true: colors.accentFill }}
         />
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: space.xxl, gap: space.md },
   pad: { paddingHorizontal: space.lg },
@@ -260,4 +266,4 @@ const styles = StyleSheet.create({
     gap: space.sm,
   },
   toggleLabel: { fontSize: fontSize.body, color: colors.text, flexShrink: 1 },
-});
+}));

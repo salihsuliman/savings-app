@@ -1,12 +1,15 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { dayLabel, formatMoney, moneyLabel } from '@/lib/format';
-import { colors, fontSize, space } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { fontSize, space } from '@/theme/tokens';
 
 type Props = { day: string; spentPence: number; inPence: number; currency?: string };
 
 /** "Yesterday ......... £12.40 spent". Shows money in only on days with no spending. */
 export function DayHeader({ day, spentPence, inPence, currency = 'GBP' }: Props) {
+  const styles = useStyles();
+
   const label = dayLabel(day);
   const total =
     spentPence > 0
@@ -33,7 +36,7 @@ export function DayHeader({ day, spentPence, inPence, currency = 'GBP' }: Props)
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -52,4 +55,4 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   total: { fontSize: fontSize.caption, color: colors.textMuted, fontVariant: ['tabular-nums'] },
-});
+}));

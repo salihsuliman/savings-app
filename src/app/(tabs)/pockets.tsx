@@ -6,19 +6,29 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { PocketGrid } from '@/components/PocketGrid';
+import { SavingsCard } from '@/components/SavingsCard';
 import { ScreenTitle, SyncNotice } from '@/components/Screen';
 import { Card, EmptyState, ErrorState, ListSkeleton } from '@/components/ui';
 import { useCurrentPeriod, usePocketSummary } from '@/features/home/queries';
 import { moved, type Pocket, pocketErrorMessage, withSpend } from '@/features/pockets/model';
 import { useArchivePocket, usePockets, useReorderPockets } from '@/features/pockets/queries';
+import { bucketErrorMessage, withProgress } from '@/features/savings/model';
+import { useBuckets, useSavingsSummary } from '@/features/savings/queries';
 import { useRefresh } from '@/features/sync/useSync';
 import { daysLeftInPeriod } from '@/lib/format';
-import { colors, fontSize, minTap, radius, space } from '@/theme/tokens';
+import { hapticTick } from '@/lib/haptics';
+import { makeStyles, useTheme } from '@/theme/theme';
+import { fontSize, minTap, radius, space } from '@/theme/tokens';
 
 const openPocket = (id: string) => router.push({ pathname: '/pocket/[id]', params: { id } });
 const newPocket = () => router.push('/pocket-form');
+const openBucket = (id: string) => router.push({ pathname: '/bucket/[id]', params: { id } });
+const newBucket = () => router.push('/bucket-form');
 
 export default function PocketsScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
+
   const pockets = usePockets();
   const period = useCurrentPeriod();
   const summary = usePocketSummary(period.data);
@@ -29,7 +39,8 @@ export default function PocketsScreen() {
   const failed = pockets.isError || period.isError || summary.isError;
   const live = (pockets.data ?? []).filter((p) => !p.archived_at);
   const own = live.filter((p) => !p.is_system);
-  const archived = (pockets.data ?? []).filter((p) => p.archived_at);
+  const buckets = useBuckets();
+  const archived = [...(pockets.data ?? []), ...(buckets.data ?? [])].filter((p) => p.archived_at);
   const days = period.data ? daysLeftInPeriod(period.data.period_end) : null;
 
   return (
@@ -105,6 +116,7 @@ export default function PocketsScreen() {
               </View>
             )}
 
+            {!reordering && <Savings />}
             {archived.length > 0 && !reordering && <Archived pockets={archived} />}
           </>
         )}
@@ -115,8 +127,14 @@ export default function PocketsScreen() {
 
 /** Arrows rather than dragging, so it works with a screen reader and at any text size. */
 function Reorder({ pockets }: { pockets: Pocket[] }) {
+  const styles = useStyles();
+
   const reorder = useReorderPockets();
   const ids = pockets.map((p) => p.id);
+  const move = (i: number, by: -1 | 1) => {
+    hapticTick();
+    reorder.mutate(moved(ids, i, by));
+  };
   return (
     <View style={styles.pad}>
       <Card style={styles.list}>
@@ -131,14 +149,14 @@ function Reorder({ pockets }: { pockets: Pocket[] }) {
               testID={`pocket-up-${p.id}`}
               name={{ ios: 'chevron.up', android: 'keyboard_arrow_up' }}
               disabled={i === 0}
-              onPress={() => reorder.mutate(moved(ids, i, -1))}
+              onPress={() => move(i, -1)}
             />
             <IconButton
               label={`Move ${p.name} down`}
               testID={`pocket-down-${p.id}`}
               name={{ ios: 'chevron.down', android: 'keyboard_arrow_down' }}
               disabled={i === pockets.length - 1}
-              onPress={() => reorder.mutate(moved(ids, i, 1))}
+              onPress={() => move(i, 1)}
             />
           </View>
         ))}
@@ -152,7 +170,55 @@ function Reorder({ pockets }: { pockets: Pocket[] }) {
   );
 }
 
-function Archived({ pockets }: { pockets: Pocket[] }) {
+/** Savings buckets in their own section, below the spending pockets. */
+function Savings() {
+  const styles = useStyles();
+  const buckets = useBuckets();
+  const summary = useSavingsSummary();
+  const live = (buckets.data ?? []).filter((b) => !b.archived_at);
+
+  return (
+    <View style={styles.savings} testID="pockets-savings">
+      <View style={styles.savingsHead}>
+        <Text style={styles.savingsTitle} accessibilityRole="header">
+          Savings
+        </Text>
+        <Pressable
+          onPress={newBucket}
+          accessibilityRole="button"
+          accessibilityLabel="New savings bucket"
+          testID="buckets-new"
+          style={styles.link}>
+          <Text style={styles.linkText}>New bucket</Text>
+        </Pressable>
+      </View>
+      {buckets.isPending || summary.isPending ? (
+        <ListSkeleton rows={2} />
+      ) : buckets.isError || summary.isError ? (
+        <ErrorState
+          message="Couldn't load your savings."
+          testID="buckets-error"
+          onRetry={() => {
+            buckets.refetch();
+            summary.refetch();
+          }}
+        />
+      ) : live.length === 0 ? (
+        <Text style={styles.muted} testID="buckets-empty">
+          Saving for something? Make a bucket with a target and watch it fill up.
+        </Text>
+      ) : (
+        withProgress(live, summary.data).map((b) => (
+          <SavingsCard key={b.id} bucket={b} onPress={openBucket} />
+        ))
+      )}
+    </View>
+  );
+}
+
+function Archived({ pockets }: { pockets: Pick<Pocket, 'id' | 'name' | 'emoji'>[] }) {
+  const styles = useStyles();
+
   const archive = useArchivePocket();
   return (
     <View style={styles.pad} testID="pockets-archived">
@@ -178,7 +244,7 @@ function Archived({ pockets }: { pockets: Pocket[] }) {
       </Card>
       {archive.isError && (
         <Text style={styles.error} accessibilityRole="alert">
-          {pocketErrorMessage(archive.error)}
+          {bucketErrorMessage(archive.error)}
         </Text>
       )}
     </View>
@@ -198,6 +264,9 @@ function IconButton({
   disabled?: boolean;
   testID: string;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+
   return (
     <Pressable
       onPress={onPress}
@@ -212,7 +281,7 @@ function IconButton({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: space.xxl, gap: space.md },
   pad: { paddingHorizontal: space.lg },
@@ -245,6 +314,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   disabled: { opacity: 0.3 },
+  savings: { gap: space.md, paddingHorizontal: space.lg, marginTop: space.md },
+  savingsHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  savingsTitle: { fontSize: fontSize.title, fontWeight: '700', color: colors.text },
   sectionTitle: {
     fontSize: fontSize.title,
     fontWeight: '700',
@@ -253,4 +325,4 @@ const styles = StyleSheet.create({
     marginBottom: space.sm,
   },
   error: { fontSize: fontSize.body, color: colors.overBudget, marginTop: space.sm },
-});
+}));

@@ -1,0 +1,84 @@
+# Phase 6: create a savings bucket, log money in it, then archive it. Also the reminders switch.
+# Run once in light mode and once in dark mode.
+# Assumes a signed-in session on sandbox data (sign-in helper added in Phase 7).
+appId: com.kerenlabs.savings
+tags:
+  - phase6
+---
+- launchApp
+- runFlow: _open-dev-bundle.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'home-screen'
+    timeout: 90000
+- takeScreenshot: phase6-home
+- tapOn:
+    id: 'tab-pockets'
+- scrollUntilVisible:
+    element:
+      id: 'buckets-new'
+    direction: DOWN
+- takeScreenshot: phase6-pockets
+- tapOn:
+    id: 'buckets-new'
+- tapOn:
+    id: 'bucket-name'
+- inputText: 'Maestro savings'
+- tapOn:
+    id: 'bucket-target'
+- inputText: '500'
+- takeScreenshot: phase6-bucket-form
+- tapOn:
+    id: 'bucket-manual'
+- scrollUntilVisible:
+    element:
+      id: 'bucket-save'
+    direction: DOWN
+- tapOn:
+    id: 'bucket-save'
+- extendedWaitUntil:
+    visible:
+      id: 'pockets-screen'
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      text: 'Maestro savings.*'
+    direction: DOWN
+- tapOn: 'Maestro savings.*'
+- extendedWaitUntil:
+    visible:
+      id: 'bucket-hero'
+    timeout: 10000
+- tapOn:
+    id: 'bucket-add'
+- tapOn:
+    id: 'savings-entry-amount'
+- inputText: '50'
+- takeScreenshot: phase6-savings-entry
+- tapOn:
+    id: 'savings-entry-save'
+- extendedWaitUntil:
+    visible:
+      id: 'bucket-entries'
+    timeout: 10000
+- takeScreenshot: phase6-bucket
+- tapOn:
+    id: 'bucket-edit'
+- scrollUntilVisible:
+    element:
+      id: 'bucket-archive'
+    direction: DOWN
+- tapOn:
+    id: 'bucket-archive'
+- tapOn: 'Archive'
+- extendedWaitUntil:
+    visible:
+      id: 'pockets-screen'
+    timeout: 15000
+- tapOn:
+    id: 'tab-accounts'
+- extendedWaitUntil:
+    visible:
+      id: 'accounts-reminders'
+    timeout: 15000
+- takeScreenshot: phase6-accounts

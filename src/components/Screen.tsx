@@ -1,11 +1,14 @@
 import { Link } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { colors, fontSize, maxFontScale, minTap, radius, space } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme/theme';
+import { fontSize, maxFontScale, minTap, radius, space } from '@/theme/tokens';
 
 /** Large screen title with an optional action on the right. */
 export function ScreenTitle({ title, right }: { title: string; right?: React.ReactNode }) {
+  const styles = useStyles();
+
   return (
     <View style={styles.titleRow}>
       <Text
@@ -20,6 +23,9 @@ export function ScreenTitle({ title, right }: { title: string; right?: React.Rea
 }
 
 export function SettingsButton() {
+  const { colors } = useTheme();
+  const styles = useStyles();
+
   return (
     <Link href="/settings" asChild>
       <Pressable
@@ -46,6 +52,9 @@ export function SyncNotice({
   message: string | null;
   onDismiss: () => void;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+
   if (!message) return null;
   return (
     <View style={styles.notice} accessibilityLiveRegion="polite" testID="sync-notice">
@@ -69,7 +78,7 @@ export function SyncNotice({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -102,4 +111,4 @@ const styles = StyleSheet.create({
     fontSize: fontSize.body,
     color: colors.warning,
   },
-});
+}));

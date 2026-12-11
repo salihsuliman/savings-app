@@ -15,10 +15,15 @@ import { useMerchantMatchCount, useMoveTransaction, usePockets } from '@/feature
 import { displayName, kindLabel, sourceLabel, tidy } from '@/features/transactions/model';
 import { useTransaction } from '@/features/transactions/queries';
 import { longDate, toPence } from '@/lib/format';
-import { colors, fontSize, maxFontScale, minTap, pocketColor, radius, space } from '@/theme/tokens';
+import { hapticSuccess } from '@/lib/haptics';
+import { makeStyles, useTheme } from '@/theme/theme';
+import { fontSize, maxFontScale, minTap, radius, space } from '@/theme/tokens';
 
 /** Transaction sheet: everything about one transaction, and moving it to another pocket. */
 export default function TransactionSheet() {
+  const { colors } = useTheme();
+  const styles = useStyles();
+
   const { id } = useLocalSearchParams<{ id: string }>();
   const tx = useTransaction(id);
   const scroll = useRef<ScrollView>(null);
@@ -144,7 +149,12 @@ function Move({
         if (!target) return;
         move.mutate(
           { transactionId: tx.id, pocketId: target.id, everyTime, includePast },
-          { onSuccess: (n) => onMoved(movedMessage(target.name, merchant, everyTime, n)) },
+          {
+            onSuccess: (n) => {
+              hapticSuccess();
+              onMoved(movedMessage(target.name, merchant, everyTime, n));
+            },
+          },
         );
       }}
     />
@@ -152,6 +162,9 @@ function Move({
 }
 
 function Detail({ tx, onMove }: { tx: Tx; onMove: () => void }) {
+  const { pocketColor } = useTheme();
+  const styles = useStyles();
+
   const name = displayName(tx);
   const pence = toPence(tx.amount);
   const moneyIn = pence > 0;
@@ -252,6 +265,8 @@ function Field({
   last?: boolean;
   testID?: string;
 }) {
+  const styles = useStyles();
+
   return (
     <View
       style={[styles.field, !last && styles.fieldDivider]}
@@ -264,7 +279,7 @@ function Field({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   sheet: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.lg, paddingBottom: space.xxl },
   closeRow: { alignItems: 'flex-end' },
@@ -301,4 +316,4 @@ const styles = StyleSheet.create({
     paddingVertical: space.xs,
   },
   chipText: { fontSize: fontSize.body, fontWeight: '600' },
-});
+}));

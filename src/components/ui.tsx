@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import {
   AccessibilityInfo,
   Animated,
-  StyleSheet,
   Text,
   View,
   type StyleProp,
@@ -11,7 +10,8 @@ import {
 } from 'react-native';
 
 import type { StatusTone } from '@/features/accounts/banks';
-import { colors, fontSize, maxFontScale, radius, space } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme/theme';
+import { fontSize, maxFontScale, radius, space } from '@/theme/tokens';
 
 import { Button } from './Button';
 
@@ -24,6 +24,8 @@ export function Card({
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
+  const styles = useStyles();
+
   return (
     <View style={[styles.card, style]} testID={testID}>
       {children}
@@ -31,7 +33,22 @@ export function Card({
   );
 }
 
-/** Thin bar; red when over. Screen readers get the percentage. */
+function useReduceMotion() {
+  const [reduceMotion, setReduceMotion] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((v) => alive && setReduceMotion(v));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return reduceMotion;
+}
+
+/**
+ * Thin bar; red when over. Screen readers get the percentage. Slides to a new value, or
+ * jumps when the user prefers reduced motion.
+ */
 export function ProgressBar({
   value,
   over = false,
@@ -45,7 +62,23 @@ export function ProgressBar({
   color?: string;
   trackColor?: string;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+
   const pct = Math.round(Math.min(1, Math.max(0, value)) * 100);
+  const reduceMotion = useReduceMotion();
+  const [width] = useState(() => new Animated.Value(pct));
+
+  useEffect(() => {
+    if (reduceMotion) {
+      width.setValue(pct);
+      return;
+    }
+    const slide = Animated.timing(width, { toValue: pct, duration: 450, useNativeDriver: false });
+    slide.start();
+    return () => slide.stop();
+  }, [pct, reduceMotion, width]);
+
   return (
     <View
       style={[styles.track, trackColor ? { backgroundColor: trackColor } : null]}
@@ -53,11 +86,11 @@ export function ProgressBar({
       accessibilityRole="progressbar"
       accessibilityLabel={label}
       accessibilityValue={{ min: 0, max: 100, now: pct }}>
-      <View
+      <Animated.View
         style={[
           styles.fill,
           {
-            width: `${pct}%`,
+            width: width.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'] }),
             backgroundColor: over ? colors.overBudget : (color ?? colors.accent),
           },
         ]}
@@ -65,12 +98,6 @@ export function ProgressBar({
     </View>
   );
 }
-
-const toneStyles: Record<StatusTone, { bg: string; fg: string }> = {
-  ok: { bg: colors.successSoft, fg: colors.moneyIn },
-  warning: { bg: colors.warningSoft, fg: colors.warning },
-  error: { bg: colors.errorSoft, fg: colors.overBudget },
-};
 
 export function StatusPill({
   label,
@@ -81,7 +108,14 @@ export function StatusPill({
   tone: StatusTone;
   testID?: string;
 }) {
-  const t = toneStyles[tone];
+  const styles = useStyles();
+
+  const { colors } = useTheme();
+  const t = {
+    ok: { bg: colors.successSoft, fg: colors.moneyIn },
+    warning: { bg: colors.warningSoft, fg: colors.warning },
+    error: { bg: colors.errorSoft, fg: colors.overBudget },
+  }[tone];
   return (
     <View style={[styles.pill, { backgroundColor: t.bg }]} testID={testID}>
       <Text style={[styles.pillText, { color: t.fg }]}>{label}</Text>
@@ -100,6 +134,8 @@ export function EmptyState({
   action?: { label: string; onPress: () => void; testID: string };
   testID?: string;
 }) {
+  const styles = useStyles();
+
   return (
     <Card style={styles.state} testID={testID}>
       <Text
@@ -130,6 +166,8 @@ export function ErrorState({
   onRetry?: () => void;
   testID?: string;
 }) {
+  const styles = useStyles();
+
   return (
     <Card style={[styles.state, styles.error]} testID={testID}>
       <Text style={styles.errorText} accessibilityRole="alert">
@@ -159,16 +197,10 @@ export function Skeleton({
   radius?: number;
   style?: StyleProp<ViewStyle>;
 }) {
-  const [opacity] = useState(() => new Animated.Value(0.6));
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const { colors } = useTheme();
 
-  useEffect(() => {
-    let alive = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((v) => alive && setReduceMotion(v));
-    return () => {
-      alive = false;
-    };
-  }, []);
+  const [opacity] = useState(() => new Animated.Value(0.6));
+  const reduceMotion = useReduceMotion();
 
   useEffect(() => {
     if (reduceMotion) return;
@@ -193,6 +225,8 @@ export function Skeleton({
 
 /** A loading block for a list of rows. Announced once to screen readers. */
 export function ListSkeleton({ rows = 6, testID }: { rows?: number; testID?: string }) {
+  const styles = useStyles();
+
   return (
     <View testID={testID} accessible accessibilityLabel="Loading" style={styles.listSkeleton}>
       {Array.from({ length: rows }, (_, i) => (
@@ -209,7 +243,7 @@ export function ListSkeleton({ rows = 6, testID }: { rows?: number; testID?: str
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: { backgroundColor: colors.surface, borderRadius: radius.card, padding: space.lg },
   track: { height: 6, borderRadius: 3, backgroundColor: colors.surfaceMuted, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 3 },
@@ -228,4 +262,4 @@ const styles = StyleSheet.create({
   listSkeleton: { gap: space.lg, padding: space.lg },
   skeletonRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   skeletonText: { flex: 1, gap: space.sm },
-});
+}));

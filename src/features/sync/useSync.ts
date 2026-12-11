@@ -3,6 +3,7 @@ import { FunctionsHttpError } from '@supabase/supabase-js';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
+import { hapticSuccess } from '@/lib/haptics';
 import { getSupabase } from '@/lib/supabase';
 
 type SyncResponse = {
@@ -52,7 +53,10 @@ export function useRefresh() {
   const [message, setMessage] = useState<string | null>(null);
   const sync = useMutation({
     mutationFn: requestSync,
-    onSuccess: (msg) => setMessage(msg),
+    onSuccess: (msg) => {
+      setMessage(msg);
+      if (msg === null) hapticSuccess();
+    },
     onError: () => setMessage("Couldn't sync right now. Check your connection."),
     onSettled: () => queryClient.invalidateQueries(),
   });

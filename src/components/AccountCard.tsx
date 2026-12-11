@@ -1,9 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { bankColor, bankName } from '@/features/accounts/banks';
 import type { AccountOverview } from '@/features/accounts/queries';
 import { moneyLabel, relativeTime, toPence } from '@/lib/format';
-import { colors, fontSize, radius, space } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { fontSize, radius, space } from '@/theme/tokens';
 
 import { BankLogo } from './BankLogo';
 import { Money } from './Money';
@@ -15,6 +16,8 @@ type Props = { account: AccountOverview; onPress: (id: string) => void };
  * cards show what was spent this period instead.
  */
 export function AccountCard({ account, onPress }: Props) {
+  const styles = useStyles();
+
   const card = account.kind === 'credit_card';
   const pence = card ? toPence(account.spent_this_period) : toPence(account.balance);
   const updated = relativeTime(account.balance_fetched_at);
@@ -64,7 +67,7 @@ export function AccountCard({ account, onPress }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     width: 220,
     minHeight: 160,
@@ -76,4 +79,4 @@ const styles = StyleSheet.create({
   name: { fontSize: fontSize.body, fontWeight: '600', color: colors.onAccent },
   amount: { gap: 2, marginTop: 'auto' },
   caption: { fontSize: fontSize.caption, color: colors.onAccent, opacity: 0.92 },
-});
+}));

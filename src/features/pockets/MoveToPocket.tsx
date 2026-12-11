@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { Switch, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { RadioRow } from '@/components/Radio';
-import { colors, fontSize, maxFontScale, minTap, pocketColor, radius, space } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme/theme';
+import { fontSize, maxFontScale, minTap, radius, space } from '@/theme/tokens';
 
 import type { Pocket } from './model';
 
@@ -27,6 +28,9 @@ type Props = {
 
 /** Pick a pocket, then say whether it's every time from this merchant or just this once. */
 export function MoveToPocket(props: Props) {
+  const { pocketColor } = useTheme();
+  const styles = useStyles();
+
   const target = props.pockets.find((p) => p.id === props.targetId);
   return target ? (
     // Keyed so the choice starts fresh for each pocket.
@@ -73,6 +77,9 @@ function Confirm({
   onMove,
   onTarget,
 }: Props & { target: Props['pockets'][number] }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+
   const [everyTime, setEveryTime] = useState(merchant !== null);
   const [includePast, setIncludePast] = useState(false);
   const offerPast = everyTime && pastCount > 0;
@@ -109,7 +116,7 @@ function Confirm({
             value={includePast}
             onValueChange={setIncludePast}
             accessibilityLabel={`Also move ${pastCount} other transactions from ${merchant}`}
-            trackColor={{ true: colors.accent }}
+            trackColor={{ true: colors.accentFill }}
           />
         </View>
       )}
@@ -136,6 +143,8 @@ function Confirm({
 }
 
 function Title({ children }: { children: string }) {
+  const styles = useStyles();
+
   return (
     <Text
       style={styles.title}
@@ -146,7 +155,7 @@ function Title({ children }: { children: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   block: { gap: space.lg },
   title: { fontSize: fontSize.title, fontWeight: '700', color: colors.text },
   list: { gap: space.sm },
@@ -169,4 +178,4 @@ const styles = StyleSheet.create({
   },
   pastText: { flex: 1, fontSize: fontSize.body, color: colors.text },
   error: { fontSize: fontSize.body, color: colors.overBudget },
-});
+}));

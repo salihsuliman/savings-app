@@ -5,20 +5,28 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AccountCard } from '@/components/AccountCard';
 import { Money } from '@/components/Money';
 import { PocketGrid } from '@/components/PocketGrid';
+import { SavingsCard } from '@/components/SavingsCard';
 import { ScreenTitle, SettingsButton, SyncNotice } from '@/components/Screen';
 import { TransactionRow } from '@/components/TransactionRow';
 import { EmptyState, ErrorState, ListSkeleton, ProgressBar, Skeleton } from '@/components/ui';
+import { RenewalBanner } from '@/features/accounts/RenewalBanner';
 import { useAccountOverview } from '@/features/accounts/queries';
 import { homeNumbers } from '@/features/home/model';
 import { useCurrentPeriod, usePocketSummary } from '@/features/home/queries';
 import { withSpend } from '@/features/pockets/model';
 import { usePockets } from '@/features/pockets/queries';
+import { withProgress } from '@/features/savings/model';
+import { useBuckets, useSavingsSummary } from '@/features/savings/queries';
 import { useRecentTransactions } from '@/features/transactions/queries';
 import { useRefresh } from '@/features/sync/useSync';
 import { daysLeftInPeriod, formatMoneyShort, moneyLabel, relativeTime } from '@/lib/format';
-import { colors, fontSize, minTap, radius, space } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme/theme';
+import { fontSize, minTap, radius, space } from '@/theme/tokens';
 
 export default function HomeScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
+
   const accounts = useAccountOverview();
   const period = useCurrentPeriod();
   const summary = usePocketSummary(period.data);
@@ -33,6 +41,9 @@ export default function HomeScreen() {
   const openAccount = (id: string) =>
     router.push({ pathname: '/transactions', params: { account: id } });
 
+  const buckets = useBuckets().data?.filter((b) => !b.archived_at);
+  const savings = useSavingsSummary();
+  const openBucket = (id: string) => router.push({ pathname: '/bucket/[id]', params: { id } });
   const openPocket = (id: string) => router.push({ pathname: '/pocket/[id]', params: { id } });
   const hasOwnPockets = pockets?.some((p) => !p.is_system) ?? false;
 
@@ -54,6 +65,7 @@ export default function HomeScreen() {
         testID="home-scroll">
         <ScreenTitle title="Home" right={<SettingsButton />} />
         <SyncNotice message={refresh.message} onDismiss={refresh.dismiss} />
+        <RenewalBanner />
 
         {loading ? (
           <HomeSkeleton />
@@ -107,6 +119,21 @@ export default function HomeScreen() {
               </Pressable>
             </View>
             <PocketGrid pockets={withSpend(pockets, summary.data)} onPress={openPocket} />
+          </View>
+        )}
+
+        {!loading && !failed && buckets && buckets.length > 0 && savings.data && (
+          <View style={styles.section} testID="home-savings">
+            <View style={styles.sectionHead}>
+              <Text style={styles.sectionTitle} accessibilityRole="header">
+                Savings
+              </Text>
+            </View>
+            <View style={[styles.pad, styles.savings]}>
+              {withProgress(buckets, savings.data).map((b) => (
+                <SavingsCard key={b.id} bucket={b} onPress={openBucket} />
+              ))}
+            </View>
           </View>
         )}
 
@@ -164,6 +191,9 @@ function HomeContent({
   periodStartDay: number;
   onAccount: (id: string) => void;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+
   const n = homeNumbers(accounts, pockets);
   const days = daysLeftInPeriod(periodEnd);
   const updated = relativeTime(n.updatedAt);
@@ -228,6 +258,8 @@ function HomeContent({
 }
 
 function HomeSkeleton() {
+  const styles = useStyles();
+
   return (
     <View style={styles.pad} testID="home-loading" accessible accessibilityLabel="Loading">
       <Skeleton width="40%" height={14} />
@@ -241,7 +273,7 @@ function HomeSkeleton() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: space.xxl, gap: space.lg },
   pad: { paddingHorizontal: space.lg },
@@ -254,11 +286,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     padding: space.xl,
     gap: space.xs,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     experimental_backgroundImage: 'linear-gradient(135deg, #3D5AFE 0%, #4A2FD6 100%)',
   },
   overviewLabel: { fontSize: fontSize.body, color: colors.onAccent },
   section: { gap: space.sm },
+  savings: { gap: space.md },
   sectionHead: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -275,4 +308,4 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-});
+}));

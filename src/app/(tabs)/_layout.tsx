@@ -2,7 +2,8 @@ import { Tabs } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import type { ColorValue } from 'react-native';
 
-import { colors } from '@/theme/tokens';
+import { useRenewalReminders } from '@/features/accounts/useReminders';
+import { useTheme } from '@/theme/theme';
 
 type IconName = SymbolViewProps['name'];
 
@@ -14,6 +15,9 @@ function icon(name: IconName) {
 }
 
 export default function TabsLayout() {
+  useRenewalReminders();
+  const { colors } = useTheme();
+
   return (
     <Tabs
       screenOptions={{

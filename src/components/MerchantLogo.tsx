@@ -2,17 +2,15 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { pocketColors } from '@/theme/tokens';
+import { useTheme } from '@/theme/theme';
 
 type Props = { name: string; size?: number; uri?: string | null; emoji?: string | null };
 
-const palette = Object.values(pocketColors);
-
 /** Same name, same colour, every time. */
-export function colorFor(name: string) {
+function hash(name: string) {
   let h = 0;
   for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
-  return palette[h % palette.length];
+  return h;
 }
 
 /**
@@ -21,7 +19,8 @@ export function colorFor(name: string) {
  */
 export function MerchantLogo({ name, size = 40, uri, emoji }: Props) {
   const [failed, setFailed] = useState(false);
-  const c = colorFor(name);
+  const { pocketPairs } = useTheme();
+  const c = pocketPairs[hash(name) % pocketPairs.length];
   const round = { width: size, height: size, borderRadius: size / 2 };
 
   if (uri && !failed) {

@@ -97,7 +97,7 @@ export function connectionStatus(status: string): {
 }
 
 /** Show a renewal warning this many days before consent_renewal_due. */
-export const RENEWAL_WARNING_DAYS = 14;
+export const RENEWAL_WARNING_DAYS = 10;
 
 export function renewalDaysLeft(due: string | null | undefined, now = new Date()): number | null {
   if (!due) return null;

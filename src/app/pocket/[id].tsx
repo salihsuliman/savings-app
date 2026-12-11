@@ -2,7 +2,7 @@ import { FlashList } from '@shopify/flash-list';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { DayHeader } from '@/components/DayHeader';
@@ -28,13 +28,16 @@ import { useRefresh } from '@/features/sync/useSync';
 import { type FeedItem, groupByDay } from '@/features/transactions/model';
 import { useTransactionFeed } from '@/features/transactions/queries';
 import { daysLeftInPeriod, formatMoneyShort, longDate, moneyLabel } from '@/lib/format';
-import { colors, fontSize, minTap, pocketColor, radius, space } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme/theme';
+import { fontSize, minTap, radius, space } from '@/theme/tokens';
 
 const openTransaction = (id: string) =>
   router.push({ pathname: '/transaction/[id]', params: { id } });
 
 /** One pocket: this month's progress, its "every time" merchants, and its transactions. */
 export default function PocketScreen() {
+  const styles = useStyles();
+
   const { id } = useLocalSearchParams<{ id: string }>();
   const pockets = usePockets();
   const period = useCurrentPeriod();
@@ -138,6 +141,9 @@ function Header({
   periodStart: string;
   periodEnd: string;
 }) {
+  const { colors, pocketColor } = useTheme();
+  const styles = useStyles();
+
   const c = pocketColor(pocket.color);
   const { budgetPence, spentPence } = pocket;
   const left = budgetPence === null ? null : budgetPence - spentPence;
@@ -172,7 +178,7 @@ function Header({
               over={over}
               label={`${pocket.name} budget used`}
               color={c.fg}
-              trackColor="rgba(255,255,255,0.6)"
+              trackColor={colors.tileTrack}
             />
             <Text
               style={[styles.heroText, { color: c.fg }]}
@@ -197,6 +203,9 @@ function Header({
 }
 
 function Rules({ pocketId }: { pocketId: string }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+
   const rules = usePocketRules(pocketId);
   const remove = useDeleteRule();
   if (!rules.data?.length) return null;
@@ -232,7 +241,7 @@ function Rules({ pocketId }: { pocketId: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   pad: { padding: space.lg },
   header: { padding: space.lg, gap: space.lg },
@@ -253,4 +262,4 @@ const styles = StyleSheet.create({
   },
   error: { fontSize: fontSize.body, color: colors.overBudget },
   footer: { height: space.xxl },
-});
+}));

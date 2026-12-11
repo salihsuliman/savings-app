@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import type { FeedRow } from '@/features/transactions/model';
-import { colors } from '@/theme/tokens';
+import { palettes } from '@/theme/tokens';
 
 import { BankLogo } from '../BankLogo';
 import { DayHeader } from '../DayHeader';
@@ -46,7 +46,7 @@ describe('Money', () => {
     );
     expect(visible('m')).toBe('+£12.99');
     const style = [screen.getByTestId('m').props.style].flat(3);
-    expect(style.some((s) => s && s.color === colors.moneyIn)).toBe(true);
+    expect(style.some((s) => s && s.color === palettes.light.moneyIn)).toBe(true);
     expect(screen.getByTestId('m').props.accessibilityLabel).toBe('plus 12 pounds 99 received');
   });
   it('shows spending without a minus when asked', async () => {

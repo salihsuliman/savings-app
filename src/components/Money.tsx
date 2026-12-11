@@ -1,7 +1,8 @@
 import { StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native';
 
 import { moneyLabel, moneyParts, type SignMode } from '@/lib/format';
-import { colors, fontSize, maxFontScale } from '@/theme/tokens';
+import { useTheme } from '@/theme/theme';
+import { fontSize, maxFontScale } from '@/theme/tokens';
 
 type Size = 'display' | 'heading' | 'title' | 'body' | 'caption';
 type Tone = 'auto' | 'default' | 'muted' | 'onColor';
@@ -39,6 +40,8 @@ export function Money({
   style,
   accessibilitySuffix,
 }: Props) {
+  const { colors } = useTheme();
+
   const p = moneyParts(pence, currency, signMode);
   const sign = p.sign === '-' ? '−' : p.sign;
   const color =

@@ -1,12 +1,18 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, Text } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { Card } from '@/components/ui';
+import { ReminderSwitch } from '@/features/accounts/ReminderSwitch';
+import { clearReminders } from '@/features/accounts/useReminders';
 import { getSupabase } from '@/lib/supabase';
-import { colors, fontSize, space } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { fontSize, space } from '@/theme/tokens';
 
-/** Minimal settings for Phase 1: sign out. Budget period, notifications and Connections come later. */
+/** Reminders and sign out. */
 export default function SettingsScreen() {
+  const styles = useStyles();
+
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -16,7 +22,9 @@ export default function SettingsScreen() {
     if (e) {
       setError(e.message);
       setSigningOut(false);
+      return;
     }
+    await clearReminders();
     // On success the session gate swaps to the sign-in screen.
   }
 
@@ -31,6 +39,9 @@ export default function SettingsScreen() {
           {error}
         </Text>
       )}
+      <Card>
+        <ReminderSwitch testID="settings-reminders" />
+      </Card>
       <Button
         testID="settings-sign-out"
         label="Sign out"
@@ -42,8 +53,8 @@ export default function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.xl, gap: space.lg },
   error: { fontSize: fontSize.body, color: colors.overBudget },
-});
+}));

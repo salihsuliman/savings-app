@@ -1,15 +1,19 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { friendlyAuthError, parseCallbackParams } from '@/features/auth/magicLink';
 import { getSupabase } from '@/lib/supabase';
-import { colors, fontSize, space } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme/theme';
+import { fontSize, space } from '@/theme/tokens';
 
 /** The magic link opens savingsrework://auth/callback?code=…; swap the code for a session. */
 export default function AuthCallback() {
+  const { colors } = useTheme();
+  const styles = useStyles();
+
   const params = useLocalSearchParams();
   const parsed = useMemo(() => parseCallbackParams(params), [params]);
   const [exchangeError, setExchangeError] = useState<string | null>(null);
@@ -56,7 +60,7 @@ export default function AuthCallback() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   safe: {
     flex: 1,
     backgroundColor: colors.background,
@@ -66,4 +70,4 @@ const styles = StyleSheet.create({
   },
   body: { fontSize: fontSize.body, color: colors.textMuted, textAlign: 'center' },
   error: { fontSize: fontSize.body, color: colors.overBudget },
-});
+}));

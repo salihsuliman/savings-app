@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { moneyLabel } from '@/lib/format';
-import { colors, fontSize, minTap, pocketColor, radius, space } from '@/theme/tokens';
+import { useTheme } from '@/theme/theme';
+import { fontSize, minTap, radius, space } from '@/theme/tokens';
 
 import { Money } from './Money';
 import { ProgressBar } from './ui';
@@ -22,6 +23,8 @@ type Props = {
  * shows the word "over" as well as red, so colour is never the only signal.
  */
 export function PocketTile({ id, name, emoji, color, budgetPence, spentPence, onPress }: Props) {
+  const { colors, pocketColor } = useTheme();
+
   const c = pocketColor(color);
   const hasBudget = budgetPence !== null && budgetPence > 0;
   const remaining = hasBudget ? budgetPence - spentPence : 0;
@@ -61,7 +64,7 @@ export function PocketTile({ id, name, emoji, color, budgetPence, spentPence, on
           over={over}
           label={`${name} budget used`}
           color={c.fg}
-          trackColor="rgba(255,255,255,0.6)"
+          trackColor={colors.tileTrack}
         />
       )}
     </Pressable>

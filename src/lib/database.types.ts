@@ -268,6 +268,44 @@ export type Database = {
         };
         Relationships: [];
       };
+      savings_entries: {
+        Row: {
+          amount: number;
+          created_at: string;
+          entry_date: string;
+          id: string;
+          pocket_id: string;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          amount: number;
+          created_at?: string;
+          entry_date?: string;
+          id?: string;
+          pocket_id: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          entry_date?: string;
+          id?: string;
+          pocket_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'savings_entries_pocket_id_user_id_fkey';
+            columns: ['pocket_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'pockets';
+            referencedColumns: ['id', 'user_id'];
+          },
+        ];
+      };
       sync_runs: {
         Row: {
           accounts_synced: number;
@@ -530,6 +568,14 @@ export type Database = {
         }[];
       };
       reorder_pockets: { Args: { p_ids: string[] }; Returns: undefined };
+      savings_summary: {
+        Args: never;
+        Returns: {
+          per_month: number;
+          pocket_id: string;
+          saved: number;
+        }[];
+      };
       set_transaction_kinds: {
         Args: { p_changes: Json; p_user_id: string };
         Returns: number;

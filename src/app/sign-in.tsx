@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { sendMagicLink } from '@/features/auth/magicLink';
 import { getSupabase } from '@/lib/supabase';
-import { colors, fontSize, maxFontScale, minTap, radius, space } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme/theme';
+import { fontSize, maxFontScale, minTap, radius, space } from '@/theme/tokens';
 
 type State =
   | { step: 'enter' }
@@ -14,6 +15,9 @@ type State =
   | { step: 'error'; message: string };
 
 export default function SignInScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
+
   const [email, setEmail] = useState('');
   const [state, setState] = useState<State>({ step: 'enter' });
 
@@ -87,7 +91,7 @@ export default function SignInScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { flex: 1, padding: space.xl, gap: space.lg },
   title: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
@@ -104,4 +108,4 @@ const styles = StyleSheet.create({
   },
   error: { fontSize: fontSize.body, color: colors.overBudget },
   sent: { gap: space.lg },
-});
+}));

@@ -14,7 +14,8 @@ import { useAccountOverview } from '@/features/accounts/queries';
 import { type FeedItem, groupByDay, searchPattern } from '@/features/transactions/model';
 import { usePocketOptions, useTransactionFeed } from '@/features/transactions/queries';
 import { useRefresh } from '@/features/sync/useSync';
-import { colors, fontSize, minTap, radius, space } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme/theme';
+import { fontSize, minTap, radius, space } from '@/theme/tokens';
 
 function useDebounced<T>(value: T, ms: number): T {
   const [debounced, setDebounced] = useState(value);
@@ -26,6 +27,9 @@ function useDebounced<T>(value: T, ms: number): T {
 }
 
 export default function TransactionsScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
+
   const params = useLocalSearchParams<{ account?: string; pocket?: string }>();
   const accountId = params.account || null;
   const pocketId = params.pocket || null;
@@ -179,6 +183,8 @@ function Chip({
   onPress: () => void;
   testID: string;
 }) {
+  const styles = useStyles();
+
   return (
     <Pressable
       testID={testID}
@@ -192,7 +198,7 @@ function Chip({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   pad: { padding: space.lg },
   searchBox: {
@@ -219,8 +225,8 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
-  chipSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chipSelected: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   chipText: { fontSize: fontSize.caption, color: colors.text, fontWeight: '600' },
   chipTextSelected: { color: colors.onAccent },
   footer: { height: space.xxl },
-});
+}));
