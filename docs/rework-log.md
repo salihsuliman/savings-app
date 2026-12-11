@@ -177,6 +177,7 @@ One entry per phase: what was built, what was checked, anything deferred.
 - Card purchases are negative (3% of card rows positive, which are repayments and refunds).
 - After a further sync: same counts and no possible duplicates.
 - A full first sync takes a few seconds. While it runs, `verify:sync` shows `running 1`.
+- 11 Dec 2026: after you linked your real banks, the sandbox data was deleted from the linked project at your request. It was matched only by the `is_sandbox` flag: 1 connection, 3 accounts and 1,899 transactions. None remain.
 
 **Notes and assumptions**
 
