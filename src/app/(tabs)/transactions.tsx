@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/Button';
 import { DayHeader } from '@/components/DayHeader';
 import { ScreenTitle, SyncNotice } from '@/components/Screen';
 import { TransactionRow } from '@/components/TransactionRow';
@@ -12,15 +11,15 @@ import { EmptyState, ErrorState, ListSkeleton } from '@/components/ui';
 import { bankName } from '@/features/accounts/banks';
 import { useAccountOverview } from '@/features/accounts/queries';
 import { type FeedItem, groupByDay, searchPattern } from '@/features/transactions/model';
-import { showMonth, useShownMonth } from '@/features/transactions/month';
-import { MonthBar } from '@/features/transactions/MonthBar';
+import { monthFilter, showMonth, useShownMonth } from '@/features/transactions/month';
+import { EarlierButton, MonthBar } from '@/features/transactions/MonthBar';
 import {
   useFirstMonth,
   usePocketOptions,
   useTransactionFeed,
 } from '@/features/transactions/queries';
 import { useRefresh } from '@/features/sync/useSync';
-import { monthLabel, shiftMonth } from '@/lib/month';
+import { monthLabel, monthOf, shiftMonth } from '@/lib/month';
 import { makeStyles, useTheme } from '@/theme/theme';
 import { fontSize, minTap, radius, space } from '@/theme/tokens';
 import { Icon } from '@/components/Icon';
@@ -34,6 +33,8 @@ function useDebounced<T>(value: T, ms: number): T {
   return debounced;
 }
 
+const SCOPE = 'transactions';
+
 export default function TransactionsScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -45,11 +46,10 @@ export default function TransactionsScreen() {
   const debouncedSearch = useDebounced(search, 300);
 
   // A search looks through everything; otherwise one month at a time.
-  const shown = useShownMonth();
-  const first = useFirstMonth();
+  const shown = useShownMonth(SCOPE);
+  const first = useFirstMonth() ?? monthOf(new Date());
   const searching = !!searchPattern(debouncedSearch);
-  const month = searching || shown === 'all' ? null : shown;
-  const earlier = month && month > first ? shiftMonth(month, -1) : null;
+  const { month, earlier } = monthFilter(searching ? 'all' : shown, first);
 
   const feed = useTransactionFeed({ search: debouncedSearch, accountId, pocketId, month });
   const accounts = useAccountOverview();
@@ -93,6 +93,7 @@ export default function TransactionsScreen() {
       </View>
 
       <MonthBar
+        scope={SCOPE}
         month={shown}
         first={first}
         searching={searching}
@@ -173,12 +174,7 @@ export default function TransactionsScreen() {
             ) : (
               <View style={styles.footer}>
                 {earlier && !feed.hasNextPage && items.length > 0 && (
-                  <Button
-                    label={`See ${monthLabel(earlier)}`}
-                    variant="secondary"
-                    onPress={() => showMonth(earlier)}
-                    testID="month-see-earlier"
-                  />
+                  <EarlierButton scope={SCOPE} earlier={earlier} />
                 )}
               </View>
             )
@@ -208,7 +204,7 @@ export default function TransactionsScreen() {
                   title={`Nothing in ${monthLabel(shiftMonth(earlier, 1))}`}
                   action={{
                     label: `See ${monthLabel(earlier)}`,
-                    onPress: () => showMonth(earlier),
+                    onPress: () => showMonth(SCOPE, earlier),
                     testID: 'transactions-earlier',
                   }}
                 />

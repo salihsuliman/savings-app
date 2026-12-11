@@ -1,0 +1,60 @@
+# Months on Home, in a pocket and in a savings bucket, each remembering its own.
+appId: ${APP_ID}
+tags:
+  - months
+---
+- runFlow: _start.yaml
+# Home
+- scrollUntilVisible:
+    element:
+      id: 'month-previous'
+    direction: DOWN
+    centerElement: true
+- copyTextFrom:
+    id: 'month-label'
+- evalScript: ${output.now = maestro.copiedText}
+- tapOn:
+    id: 'month-previous'
+- copyTextFrom:
+    id: 'month-label'
+- assertTrue: ${maestro.copiedText != output.now}
+- evalScript: ${output.before = maestro.copiedText}
+- extendedWaitUntil:
+    visible:
+      id: 'tx-row-.*'
+    timeout: 10000
+- takeScreenshot: months-home
+# A pocket starts on this month, whatever Home is on
+- tapOn:
+    id: 'tab-pockets'
+- tapOn: 'Food.*'
+- extendedWaitUntil:
+    visible:
+      id: 'pocket-hero'
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: 'month-previous'
+    direction: DOWN
+- copyTextFrom:
+    id: 'month-label'
+- assertTrue: ${maestro.copiedText == output.now}
+- takeScreenshot: months-pocket-now
+- tapOn:
+    id: 'month-previous'
+- extendedWaitUntil:
+    visible: ${output.before}
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: 'pocket-amount'
+    timeout: 10000
+- takeScreenshot: months-pocket-before
+- tapOn:
+    id: 'month-pick'
+- tapOn:
+    id: 'month-all'
+- extendedWaitUntil:
+    visible: 'All time'
+    timeout: 10000
+- takeScreenshot: months-pocket-all

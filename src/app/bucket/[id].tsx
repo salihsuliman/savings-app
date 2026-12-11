@@ -21,7 +21,10 @@ import {
   useSavingsEntries,
   useSavingsSummary,
 } from '@/features/savings/queries';
-import { useTransactionFeed } from '@/features/transactions/queries';
+import { monthFilter, useForgetMonth, useShownMonth } from '@/features/transactions/month';
+import { EarlierButton, MonthBar } from '@/features/transactions/MonthBar';
+import { useFirstMonth, useTransactionFeed } from '@/features/transactions/queries';
+import { monthLabel, monthOf } from '@/lib/month';
 import { useRefresh } from '@/features/sync/useSync';
 import { dayLabel, formatMoney, moneyLabel, toPence } from '@/lib/format';
 import { makeStyles, useTheme } from '@/theme/theme';
@@ -151,35 +154,74 @@ function Detail({ bucket }: { bucket: BucketWithProgress }) {
       {!bucket.linked_account_id && (
         <>
           <Rules pocketId={bucket.id} />
-          <Entries bucketId={bucket.id} />
-          <Moved bucketId={bucket.id} />
+          <Activity bucketId={bucket.id} />
         </>
       )}
     </>
   );
 }
 
-function Entries({ bucketId }: { bucketId: string }) {
-  const { colors } = useTheme();
+/** What's gone in and out, a month at a time: logged by hand, and from transactions. */
+function Activity({ bucketId }: { bucketId: string }) {
   const styles = useStyles();
+  const now = monthOf(new Date());
+  const scope = `bucket:${bucketId}`;
+  const shown = useShownMonth(scope);
+  useForgetMonth(scope);
   const entries = useSavingsEntries(bucketId);
-  const remove = useDeleteEntry();
+  const firstMoved = useFirstMonth(bucketId);
+  // Newest first, so the last is the oldest.
+  const firstLogged = entries.data?.at(-1)?.entry_date.slice(0, 7) ?? null;
+  const first = [firstMoved, firstLogged, now].filter((m) => m !== null).sort()[0];
+  const { month, earlier } = monthFilter(shown, first);
+  const feed = useTransactionFeed({ search: '', accountId: null, pocketId: bucketId, month });
 
-  if (entries.isPending) return <ListSkeleton rows={3} />;
-  if (entries.isError)
+  const any = firstMoved !== null || firstLogged !== null || !!feed.data?.pages[0]?.length;
+  const logged = (entries.data ?? []).filter((e) => !month || e.entry_date.startsWith(month));
+  const moved = feed.data?.pages.flat() ?? [];
+  const settled = !entries.isPending && !feed.isPending;
+
+  if (entries.isError || feed.isError)
     return (
       <ErrorState
-        message="Couldn't load what you've logged."
-        onRetry={() => entries.refetch()}
+        message="Couldn't load what's in here."
+        onRetry={() => {
+          entries.refetch();
+          feed.refetch();
+        }}
         testID="bucket-entries-error"
       />
     );
-  if (entries.data.length === 0)
+  if (!any && settled)
     return (
       <Text style={styles.muted} testID="bucket-entries-empty">
-        Nothing logged by hand. This is a tracker: it doesn’t move any money between your accounts.
+        Nothing in here yet. This is a tracker: it doesn’t move any money between your accounts.
       </Text>
     );
+  return (
+    <>
+      <MonthBar scope={scope} month={shown} first={first} margin={false} />
+      {!settled ? (
+        <ListSkeleton rows={3} />
+      ) : logged.length === 0 && moved.length === 0 ? (
+        <Text style={styles.muted} testID="bucket-month-empty">
+          Nothing in {month ? monthLabel(month) : 'here'}.
+        </Text>
+      ) : (
+        <>
+          {logged.length > 0 && <Entries entries={logged} />}
+          {moved.length > 0 && <Moved feed={feed} />}
+        </>
+      )}
+      {earlier && settled && <EarlierButton scope={scope} earlier={earlier} />}
+    </>
+  );
+}
+
+function Entries({ entries }: { entries: SavingsEntry[] }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const remove = useDeleteEntry();
 
   const confirmRemove = (e: SavingsEntry) =>
     Alert.alert('Delete this entry?', `${formatMoney(toPence(e.amount), 'GBP', 'always')}`, [
@@ -189,7 +231,7 @@ function Entries({ bucketId }: { bucketId: string }) {
 
   return (
     <Card style={styles.entries} testID="bucket-entries">
-      {entries.data.map((e, i) => {
+      {entries.map((e, i) => {
         const pence = toPence(e.amount);
         const day = dayLabel(e.entry_date);
         return (
@@ -222,11 +264,9 @@ function Entries({ bucketId }: { bucketId: string }) {
 }
 
 /** Transactions the user put in this bucket. */
-function Moved({ bucketId }: { bucketId: string }) {
+function Moved({ feed }: { feed: ReturnType<typeof useTransactionFeed> }) {
   const styles = useStyles();
-  const feed = useTransactionFeed({ search: '', accountId: null, pocketId: bucketId });
   const rows = feed.data?.pages.flat() ?? [];
-  if (rows.length === 0) return null;
   return (
     <View style={styles.moved} testID="bucket-transactions">
       <Text style={styles.movedTitle} accessibilityRole="header">

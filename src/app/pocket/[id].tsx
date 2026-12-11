@@ -7,15 +7,31 @@ import { Button } from '@/components/Button';
 import { DayHeader } from '@/components/DayHeader';
 import { Money } from '@/components/Money';
 import { TransactionRow } from '@/components/TransactionRow';
-import { EmptyState, ErrorState, ListSkeleton, ProgressBar, StatusPill } from '@/components/ui';
-import { useCurrentPeriod, usePocketSummary } from '@/features/home/queries';
+import {
+  EmptyState,
+  ErrorState,
+  ListSkeleton,
+  ProgressBar,
+  Skeleton,
+  StatusPill,
+} from '@/components/ui';
+import { usePocketSummary } from '@/features/home/queries';
 import { type PocketWithSpend, withSpend } from '@/features/pockets/model';
 import { usePockets } from '@/features/pockets/queries';
 import { Rules } from '@/features/pockets/Rules';
 import { useRefresh } from '@/features/sync/useSync';
 import { type FeedItem, groupByDay } from '@/features/transactions/model';
-import { useTransactionFeed } from '@/features/transactions/queries';
-import { daysLeftInPeriod, formatMoneyShort, longDate, moneyLabel } from '@/lib/format';
+import {
+  monthFilter,
+  type Shown,
+  showMonth,
+  useForgetMonth,
+  useShownMonth,
+} from '@/features/transactions/month';
+import { EarlierButton, MonthBar } from '@/features/transactions/MonthBar';
+import { useFirstMonth, useTransactionFeed } from '@/features/transactions/queries';
+import { daysLeftInPeriod, formatMoneyShort, moneyLabel } from '@/lib/format';
+import { monthBounds, monthLabel, monthOf } from '@/lib/month';
 import { makeStyles, useTheme } from '@/theme/theme';
 import { fontSize, radius, space } from '@/theme/tokens';
 
@@ -28,20 +44,27 @@ export default function PocketScreen() {
 
   const { id } = useLocalSearchParams<{ id: string }>();
   const pockets = usePockets();
-  const period = useCurrentPeriod();
-  const summary = usePocketSummary(period.data);
-  const feed = useTransactionFeed({ search: '', accountId: null, pocketId: id });
+  const now = monthOf(new Date());
+  const scope = `pocket:${id}`;
+  const shown = useShownMonth(scope);
+  useForgetMonth(scope);
+  const first = useFirstMonth(id) ?? now;
+  const { month, earlier } = monthFilter(shown, first);
+  const summary = usePocketSummary({
+    period_start: monthBounds(month ?? first).from,
+    period_end: monthBounds(month ?? now).to,
+  });
+  const feed = useTransactionFeed({ search: '', accountId: null, pocketId: id, month });
   const refresh = useRefresh();
 
   const items = useMemo(() => groupByDay(feed.data?.pages.flat() ?? [], () => true), [feed.data]);
   const found = pockets.data?.find((p) => p.id === id);
-  const loading = pockets.isPending || period.isPending || (!!period.data && summary.isPending);
-  const failed = pockets.isError || period.isError || summary.isError;
+  const failed = pockets.isError || summary.isError;
 
   return (
     <View style={styles.screen} testID="pocket-screen">
       <Stack.Screen options={{ title: found?.name ?? 'Pocket' }} />
-      {loading ? (
+      {pockets.isPending ? (
         <ListSkeleton testID="pocket-loading" />
       ) : failed ? (
         <View style={styles.pad}>
@@ -50,7 +73,6 @@ export default function PocketScreen() {
             testID="pocket-error"
             onRetry={() => {
               pockets.refetch();
-              period.refetch();
               summary.refetch();
             }}
           />
@@ -61,6 +83,8 @@ export default function PocketScreen() {
         </View>
       ) : (
         <FlashList<FeedItem>
+          // A new list starts from the top.
+          key={month ?? 'all'}
           testID="pocket-list"
           data={items}
           keyExtractor={(item) => item.key}
@@ -83,12 +107,21 @@ export default function PocketScreen() {
           ListHeaderComponent={
             <Header
               pocket={withSpend([found], summary.data ?? [])[0]}
-              periodStart={period.data.period_start}
-              periodEnd={period.data.period_end}
-            />
+              ready={!!summary.data}
+              shown={shown}>
+              <MonthBar scope={scope} month={shown} first={first} margin={false} />
+            </Header>
           }
           ListFooterComponent={
-            feed.isFetchingNextPage ? <ListSkeleton rows={2} /> : <View style={styles.footer} />
+            feed.isFetchingNextPage ? (
+              <ListSkeleton rows={2} />
+            ) : (
+              <View style={styles.footer}>
+                {earlier && !feed.hasNextPage && items.length > 0 && (
+                  <EarlierButton scope={scope} earlier={earlier} />
+                )}
+              </View>
+            )
           }
           ListEmptyComponent={
             feed.isPending ? (
@@ -99,6 +132,18 @@ export default function PocketScreen() {
                   message="Couldn't load its transactions."
                   onRetry={() => feed.refetch()}
                   testID="pocket-feed-error"
+                />
+              </View>
+            ) : month && earlier ? (
+              <View style={styles.pad}>
+                <EmptyState
+                  testID="pocket-month-empty"
+                  title={`Nothing in ${monthLabel(month)}`}
+                  action={{
+                    label: `See ${monthLabel(earlier)}`,
+                    onPress: () => showMonth(scope, earlier),
+                    testID: 'pocket-earlier',
+                  }}
                 />
               </View>
             ) : (
@@ -124,22 +169,29 @@ export default function PocketScreen() {
 
 function Header({
   pocket,
-  periodStart,
-  periodEnd,
+  ready,
+  shown,
+  children,
 }: {
   pocket: PocketWithSpend;
-  periodStart: string;
-  periodEnd: string;
+  /** False while the month's total is loading. */
+  ready: boolean;
+  shown: Shown;
+  children: React.ReactNode;
 }) {
   const { colors, pocketColor } = useTheme();
   const styles = useStyles();
 
   const c = pocketColor(pocket.color);
-  const { budgetPence, spentPence } = pocket;
+  const { spentPence } = pocket;
+  const now = monthOf(new Date());
+  // A budget is for one month, so it says nothing about all of them together.
+  const budgetPence = shown === 'all' ? null : pocket.budgetPence;
   const left = budgetPence === null ? null : budgetPence - spentPence;
   const over = left !== null && left < 0;
-  const days = daysLeftInPeriod(periodEnd);
-  const spentLine = `${formatMoneyShort(spentPence)} spent of ${formatMoneyShort(budgetPence ?? 0)} · ${days} ${days === 1 ? 'day' : 'days'} left`;
+  const days = daysLeftInPeriod(monthBounds(now).to);
+  const daysLeft = shown === now ? ` · ${days} ${days === 1 ? 'day' : 'days'} left` : '';
+  const spentLine = `${formatMoneyShort(spentPence)} spent of ${formatMoneyShort(budgetPence ?? 0)}${daysLeft}`;
 
   return (
     <View style={styles.header}>
@@ -148,36 +200,44 @@ function Header({
           {pocket.emoji ?? '•'}
         </Text>
         {pocket.archived_at && <StatusPill label="Archived" tone="warning" />}
-        <View style={styles.amount}>
-          <Money
-            pence={left === null ? spentPence : Math.abs(left)}
-            size="heading"
-            signMode="never"
-            style={{ color: c.fg }}
-            accessibilitySuffix={left === null ? 'spent' : over ? 'over budget' : 'left'}
-            testID="pocket-amount"
-          />
-          <Text style={[styles.heroText, { color: c.fg }]}>
-            {left === null ? 'spent' : over ? 'over' : 'left'}
-          </Text>
-        </View>
-        {budgetPence !== null ? (
-          <>
-            <ProgressBar
-              value={spentPence / budgetPence}
-              over={over}
-              label={`${pocket.name} budget used`}
-              color={c.fg}
-              trackColor={colors.tileTrack}
-            />
-            <Text
-              style={[styles.heroText, { color: c.fg }]}
-              accessibilityLabel={`${moneyLabel(spentPence)} spent of ${moneyLabel(budgetPence)}, ${days} days left`}>
-              {spentLine}
-            </Text>
-          </>
+        {!ready ? (
+          <Skeleton width="60%" height={36} />
         ) : (
-          <Text style={[styles.heroText, { color: c.fg }]}>Since {longDate(periodStart)}</Text>
+          <>
+            <View style={styles.amount}>
+              <Money
+                pence={left === null ? spentPence : Math.abs(left)}
+                size="heading"
+                signMode="never"
+                style={{ color: c.fg }}
+                accessibilitySuffix={left === null ? 'spent' : over ? 'over budget' : 'left'}
+                testID="pocket-amount"
+              />
+              <Text style={[styles.heroText, { color: c.fg }]}>
+                {left === null ? 'spent' : over ? 'over' : 'left'}
+              </Text>
+            </View>
+            {budgetPence !== null ? (
+              <>
+                <ProgressBar
+                  value={spentPence / budgetPence}
+                  over={over}
+                  label={`${pocket.name} budget used`}
+                  color={c.fg}
+                  trackColor={colors.tileTrack}
+                />
+                <Text
+                  style={[styles.heroText, { color: c.fg }]}
+                  accessibilityLabel={`${moneyLabel(spentPence)} spent of ${moneyLabel(budgetPence)}${daysLeft}`}>
+                  {spentLine}
+                </Text>
+              </>
+            ) : (
+              <Text style={[styles.heroText, { color: c.fg }]}>
+                {shown === 'all' ? 'All time' : `In ${monthLabel(shown)}`}
+              </Text>
+            )}
+          </>
         )}
       </View>
       {pocket.description && <Text style={styles.muted}>{pocket.description}</Text>}
@@ -188,6 +248,7 @@ function Header({
         onPress={() => router.push({ pathname: '/pocket-form', params: { id: pocket.id } })}
       />
       <Rules pocketId={pocket.id} />
+      {children}
     </View>
   );
 }
@@ -201,5 +262,5 @@ const useStyles = makeStyles((colors) => ({
   amount: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: space.sm },
   heroText: { fontSize: fontSize.body, fontWeight: '600' },
   muted: { fontSize: fontSize.body, color: colors.textMuted, lineHeight: 22 },
-  footer: { height: space.xxl },
+  footer: { minHeight: space.xxl, padding: space.lg },
 }));

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
+import { Button } from '@/components/Button';
 import { Icon, type IconName } from '@/components/Icon';
 import { useSpendingTotal } from '@/features/home/queries';
 import { formatMoney, moneyLabel, toPence } from '@/lib/format';
@@ -14,21 +15,25 @@ import { type Shown, showMonth } from './month';
 const MAX_SCALE = maxFontScale.display;
 
 type Props = {
+  /** Which list this is for. */
+  scope: string;
   month: Shown;
   /** The earliest month there's anything in. */
   first: Month;
   /** While searching, which looks through every month. */
-  searching: boolean;
-  /** Show the month's total. Off when a filter would make it the wrong number. */
-  withTotal: boolean;
+  searching?: boolean;
+  /** Show what was spent across every pocket that counts. */
+  withTotal?: boolean;
+  /** Off where the screen already has a margin. */
+  margin?: boolean;
 };
 
-/** "‹ December 2026 ›", with what was spent. Tapping the name opens a list of months. */
-export function MonthBar({ month, first, searching, withTotal }: Props) {
+/** "‹ December 2026 ›". Tapping the name opens a list of months. */
+export function MonthBar({ scope, month, first, searching, withTotal, margin = true }: Props) {
   const styles = useStyles();
   if (searching)
     return (
-      <View style={styles.searching}>
+      <View style={margin && styles.margin}>
         <Text style={styles.total} testID="month-searching">
           Searching every month
         </Text>
@@ -38,16 +43,16 @@ export function MonthBar({ month, first, searching, withTotal }: Props) {
   const now = monthOf(new Date());
   const isAll = month === 'all';
   return (
-    <View style={styles.bar}>
+    <View style={[styles.bar, margin && styles.margin]}>
       <Arrow
         label="Previous month"
         name={{ ios: 'chevron.left', android: 'chevron_left' }}
         disabled={isAll || month <= first}
-        onPress={() => showMonth(shiftMonth(month, -1))}
+        onPress={() => showMonth(scope, shiftMonth(month, -1))}
         testID="month-previous"
       />
       <Pressable
-        onPress={() => router.push('/pick-month')}
+        onPress={() => router.push({ pathname: '/pick-month', params: { scope, first } })}
         accessibilityRole="button"
         accessibilityLabel={isAll ? 'All time' : monthLabel(month)}
         accessibilityHint="Choose another month"
@@ -65,10 +70,22 @@ export function MonthBar({ month, first, searching, withTotal }: Props) {
         label="Next month"
         name={{ ios: 'chevron.right', android: 'chevron_right' }}
         disabled={isAll || month >= now}
-        onPress={() => showMonth(shiftMonth(month, 1))}
+        onPress={() => showMonth(scope, shiftMonth(month, 1))}
         testID="month-next"
       />
     </View>
+  );
+}
+
+/** At the end of a month: on to the one before. */
+export function EarlierButton({ scope, earlier }: { scope: string; earlier: Month }) {
+  return (
+    <Button
+      label={`See ${monthLabel(earlier)}`}
+      variant="secondary"
+      onPress={() => showMonth(scope, earlier)}
+      testID="month-see-earlier"
+    />
   );
 }
 
@@ -133,8 +150,6 @@ const useStyles = makeStyles((colors) => ({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginHorizontal: space.lg,
-    marginTop: space.md,
     borderRadius: radius.row,
     backgroundColor: colors.surface,
   },
@@ -161,5 +176,5 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: 'center',
   },
   off: { opacity: 0.25 },
-  searching: { marginHorizontal: space.lg, marginTop: space.md },
+  margin: { marginHorizontal: space.lg, marginTop: space.md },
 }));

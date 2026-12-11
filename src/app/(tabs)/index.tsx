@@ -19,7 +19,10 @@ import { withSpend } from '@/features/pockets/model';
 import { usePockets } from '@/features/pockets/queries';
 import { withProgress } from '@/features/savings/model';
 import { useBuckets, useSavingsSummary } from '@/features/savings/queries';
-import { useRecentTransactions } from '@/features/transactions/queries';
+import { monthFilter, showMonth, useShownMonth } from '@/features/transactions/month';
+import { EarlierButton, MonthBar } from '@/features/transactions/MonthBar';
+import { useFirstMonth, useRecentTransactions } from '@/features/transactions/queries';
+import { monthLabel, monthOf } from '@/lib/month';
 import { useRefresh } from '@/features/sync/useSync';
 import {
   daysLeftInPeriod,
@@ -30,6 +33,8 @@ import {
 } from '@/lib/format';
 import { makeStyles, useTheme } from '@/theme/theme';
 import { fontSize, minTap, radius, space } from '@/theme/tokens';
+
+const SCOPE = 'home';
 
 export default function HomeScreen() {
   const { colors } = useTheme();
@@ -43,7 +48,10 @@ export default function HomeScreen() {
   const counted = new Set(pockets?.filter((p) => p.in_total).map((p) => p.id));
   const total = useSpendingTotal(period.data);
   const shown = useShownSections();
-  const recent = useRecentTransactions(6);
+  const recentMonth = useShownMonth(SCOPE);
+  const first = useFirstMonth() ?? monthOf(new Date());
+  const { month, earlier } = monthFilter(recentMonth, first);
+  const recent = useRecentTransactions(6, month);
   const refresh = useRefresh();
 
   const openTransaction = (id: string) =>
@@ -175,13 +183,20 @@ export default function HomeScreen() {
                 Recent
               </Text>
               <Pressable
-                onPress={() => router.push('/transactions')}
+                onPress={() => {
+                  // Carry the month over, so "all" is all of what's being looked at.
+                  showMonth('transactions', recentMonth);
+                  router.push('/transactions');
+                }}
                 accessibilityRole="button"
                 accessibilityLabel="See all transactions"
                 testID="home-see-all"
                 style={styles.link}>
                 <Text style={styles.linkText}>See all</Text>
               </Pressable>
+            </View>
+            <View style={styles.pad}>
+              <MonthBar scope={SCOPE} month={recentMonth} first={first} margin={false} />
             </View>
             <View style={styles.listCard}>
               {recent.isPending ? (
@@ -193,7 +208,12 @@ export default function HomeScreen() {
                   testID="home-recent-error"
                 />
               ) : recent.data.length === 0 ? (
-                <Text style={styles.muted}>No transactions yet.</Text>
+                <View style={styles.none}>
+                  <Text style={styles.muted}>
+                    {month ? `Nothing in ${monthLabel(month)}.` : 'No transactions yet.'}
+                  </Text>
+                  {earlier && <EarlierButton scope={SCOPE} earlier={earlier} />}
+                </View>
               ) : (
                 recent.data.map((tx, i) => (
                   <View key={tx.id} style={i > 0 ? styles.divider : undefined}>
@@ -375,6 +395,7 @@ const useStyles = makeStyles((colors) => ({
   sectionTitle: { fontSize: fontSize.title, fontWeight: '700', color: colors.text },
   link: { minHeight: minTap, justifyContent: 'center', paddingHorizontal: space.sm },
   linkText: { fontSize: fontSize.body, color: colors.accent, fontWeight: '600' },
+  none: { padding: space.lg, gap: space.md },
   listCard: {
     marginHorizontal: space.lg,
     borderRadius: radius.card,

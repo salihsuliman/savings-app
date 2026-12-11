@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
-import { type Month, monthBounds, monthOf } from '@/lib/month';
+import { type Month, monthBounds } from '@/lib/month';
 import { getSupabase } from '@/lib/supabase';
 
 import { FEED_SELECT, type FeedRow, searchFilter } from './model';
@@ -49,31 +49,32 @@ export function useTransactionFeed(filter: FeedFilter) {
   });
 }
 
-/** The month of the oldest transaction; this month until that's known. */
-export function useFirstMonth(): Month {
+/** The month of the oldest transaction, in one pocket or overall. Null if there are none. */
+export function useFirstMonth(pocketId: string | null = null): Month | null {
   const { data } = useQuery({
-    queryKey: ['transactions', 'first-month'],
+    queryKey: ['transactions', 'first-month', pocketId],
     queryFn: async () => {
-      const { data: row, error } = await getSupabase()
-        .from('transactions')
-        .select('booking_date')
-        .order('booking_date')
-        .limit(1)
-        .maybeSingle();
+      let q = getSupabase().from('transactions').select('booking_date');
+      if (pocketId) q = q.eq('pocket_id', pocketId);
+      const { data: row, error } = await q.order('booking_date').limit(1).maybeSingle();
       if (error) throw error;
       return row ? row.booking_date.slice(0, 7) : null;
     },
   });
-  return data ?? monthOf(new Date());
+  return data ?? null;
 }
 
-export function useRecentTransactions(limit = 6) {
+/** The latest few, in one month or overall. */
+export function useRecentTransactions(limit: number, month: Month | null) {
   return useQuery({
-    queryKey: ['transactions', 'recent', limit],
+    queryKey: ['transactions', 'recent', limit, month],
     queryFn: async () => {
-      const { data, error } = await getSupabase()
-        .from('transactions')
-        .select(FEED_SELECT)
+      let q = getSupabase().from('transactions').select(FEED_SELECT);
+      if (month) {
+        const { from, to } = monthBounds(month);
+        q = q.gte('booking_date', from).lte('booking_date', to);
+      }
+      const { data, error } = await q
         .order('booking_date', { ascending: false })
         .order('created_at', { ascending: false })
         .order('id')

@@ -1,0 +1,30 @@
+# Months in a savings bucket.
+appId: ${APP_ID}
+tags:
+  - months
+---
+- runFlow: _start.yaml
+- tapOn:
+    id: 'tab-pockets'
+- scrollUntilVisible:
+    element:
+      text: 'Bike.*'
+    direction: DOWN
+    centerElement: true
+- tapOn: 'Bike.*'
+- extendedWaitUntil:
+    visible:
+      id: 'bucket-hero'
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: 'month-previous'
+    direction: DOWN
+- takeScreenshot: months-bucket-now
+- tapOn:
+    id: 'month-previous'
+- extendedWaitUntil:
+    visible:
+      id: 'bucket-entries'
+    timeout: 10000
+- takeScreenshot: months-bucket-before

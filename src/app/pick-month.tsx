@@ -1,24 +1,24 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Text, View } from 'react-native';
 
 import { FormScreen } from '@/components/form';
 import { RadioRow } from '@/components/Radio';
 import { type Shown, showMonth, useShownMonth } from '@/features/transactions/month';
-import { useFirstMonth } from '@/features/transactions/queries';
 import { monthName, monthOf, monthsBack } from '@/lib/month';
 import { makeStyles } from '@/theme/theme';
 import { fontSize, space } from '@/theme/tokens';
 
-/** Jump to any month of transactions. */
+/** Jump to any month, in the list named by `scope`. */
 export default function PickMonth() {
   const styles = useStyles();
-  const shown = useShownMonth();
+  const { scope, first } = useLocalSearchParams<{ scope: string; first: string }>();
+  const shown = useShownMonth(scope);
   const now = monthOf(new Date());
-  const months = monthsBack(useFirstMonth(), now);
+  const months = monthsBack(first ?? now, now);
   const years = [...new Set(months.map((m) => m.slice(0, 4)))];
 
   const pick = (month: Shown) => {
-    showMonth(month);
+    showMonth(scope, month);
     router.back();
   };
 

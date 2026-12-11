@@ -396,3 +396,13 @@ Salih noticed pulling down didn't bring the newest transactions. Syncing worked;
 - Transactions shows one month at a time, starting with this one: arrows, a list of months, All time, and the month's total. Searching covers every month. The choice resets when the app closes.
 
 Checked: Jest 163/163. Device flow `months` on iPhone SE (normal and largest text) and 16 Pro Max.
+
+## Months everywhere (11 Dec 2026)
+
+At Salih's request, every list of transactions now shows a month at a time: Home's Recent, each pocket and each savings bucket, as well as Transactions.
+
+- Each place keeps its own month and starts on the current one. Home's "See all" carries its month over.
+- A pocket's total and progress follow the month. "All time" shows the total with no budget, since a budget is for one month. Past months are measured against today's budget, because old budgets aren't kept.
+- A bucket's saved total stays the whole amount; the month applies to what went in and out.
+
+Checked: Jest 163/163; device flows on iPhone SE (with the older pocket and savings flows) and 16 Pro Max.
