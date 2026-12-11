@@ -1,24 +1,37 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BankLogo } from '@/components/BankLogo';
+import { Button } from '@/components/Button';
 import { MerchantLogo } from '@/components/MerchantLogo';
 import { Money } from '@/components/Money';
 import { ErrorState, ListSkeleton, StatusPill } from '@/components/ui';
 import { bankName } from '@/features/accounts/banks';
+import { movedMessage, pocketErrorMessage, ruleName } from '@/features/pockets/model';
+import { MoveToPocket } from '@/features/pockets/MoveToPocket';
+import { useMerchantMatchCount, useMoveTransaction, usePockets } from '@/features/pockets/queries';
 import { displayName, kindLabel, sourceLabel, tidy } from '@/features/transactions/model';
 import { useTransaction } from '@/features/transactions/queries';
 import { longDate, toPence } from '@/lib/format';
 import { colors, fontSize, maxFontScale, minTap, pocketColor, radius, space } from '@/theme/tokens';
 
-/** Transaction sheet: everything about one transaction. Moving it to a pocket comes in Phase 4. */
+/** Transaction sheet: everything about one transaction, and moving it to another pocket. */
 export default function TransactionSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const tx = useTransaction(id);
+  const scroll = useRef<ScrollView>(null);
+  const [moving, setMoving] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [moving]);
 
   return (
     <ScrollView
+      ref={scroll}
       style={styles.sheet}
       contentContainerStyle={styles.content}
       testID="transaction-sheet"
@@ -48,13 +61,97 @@ export default function TransactionSheet() {
           testID="transaction-missing"
         />
       ) : (
-        <Detail tx={tx.data} />
+        <>
+          {message && (
+            <Text
+              style={styles.message}
+              accessibilityRole="alert"
+              accessibilityLiveRegion="polite"
+              testID="transaction-moved">
+              {message}
+            </Text>
+          )}
+          {moving && tx.data.kind === 'spend' ? (
+            <Move
+              tx={tx.data}
+              onCancel={() => setMoving(false)}
+              onMoved={(text) => {
+                setMessage(text);
+                setMoving(false);
+              }}
+            />
+          ) : (
+            <Detail
+              tx={tx.data}
+              onMove={() => {
+                setMessage(null);
+                setMoving(true);
+              }}
+            />
+          )}
+        </>
       )}
     </ScrollView>
   );
 }
 
-function Detail({ tx }: { tx: NonNullable<ReturnType<typeof useTransaction>['data']> }) {
+type Tx = NonNullable<ReturnType<typeof useTransaction>['data']>;
+
+function Move({
+  tx,
+  onCancel,
+  onMoved,
+}: {
+  tx: Tx;
+  onCancel: () => void;
+  onMoved: (message: string) => void;
+}) {
+  const [targetId, setTargetId] = useState<string | null>(null);
+  const pockets = usePockets();
+  const matches = useMerchantMatchCount(tx.id, targetId);
+  const move = useMoveTransaction();
+  // Name the merchant the way the rule matches it: "Paypal", not "Paypal *Spotify".
+  const merchant = tx.merchant_key ? ruleName(tx.merchant_key) : null;
+
+  if (pockets.isPending) return <ListSkeleton rows={4} />;
+  if (pockets.isError)
+    return (
+      <ErrorState
+        message="Couldn't load your pockets."
+        onRetry={() => pockets.refetch()}
+        testID="move-load-error"
+      />
+    );
+  const live = pockets.data.filter((p) => !p.archived_at);
+
+  return (
+    <MoveToPocket
+      pockets={live}
+      currentId={tx.pocket?.id ?? null}
+      merchant={merchant}
+      targetId={targetId}
+      onTarget={(next) => {
+        move.reset();
+        setTargetId(next);
+      }}
+      pastCount={matches.data ?? 0}
+      saving={move.isPending}
+      error={move.isError ? pocketErrorMessage(move.error) : null}
+      onNewPocket={() => router.push('/pocket-form')}
+      onCancel={onCancel}
+      onMove={({ everyTime, includePast }) => {
+        const target = live.find((p) => p.id === targetId);
+        if (!target) return;
+        move.mutate(
+          { transactionId: tx.id, pocketId: target.id, everyTime, includePast },
+          { onSuccess: (n) => onMoved(movedMessage(target.name, merchant, everyTime, n)) },
+        );
+      }}
+    />
+  );
+}
+
+function Detail({ tx, onMove }: { tx: Tx; onMove: () => void }) {
   const name = displayName(tx);
   const pence = toPence(tx.amount);
   const moneyIn = pence > 0;
@@ -84,6 +181,14 @@ function Detail({ tx }: { tx: NonNullable<ReturnType<typeof useTransaction>['dat
           <StatusPill label="Pending" tone="warning" testID="transaction-pending" />
         )}
       </View>
+
+      {tx.kind === 'spend' && (
+        <Button
+          label={pocket ? `Move from ${pocket.name}` : 'Move to a pocket'}
+          onPress={onMove}
+          testID="transaction-move"
+        />
+      )}
 
       <View style={styles.card}>
         <Field label="Date" value={longDate(tx.booking_date)} />
@@ -163,6 +268,15 @@ const styles = StyleSheet.create({
   sheet: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.lg, paddingBottom: space.xxl },
   closeRow: { alignItems: 'flex-end' },
+  message: {
+    fontSize: fontSize.body,
+    color: colors.moneyIn,
+    backgroundColor: colors.successSoft,
+    borderRadius: radius.row,
+    overflow: 'hidden',
+    padding: space.md,
+    marginVertical: space.md,
+  },
   close: {
     minWidth: minTap,
     minHeight: minTap,

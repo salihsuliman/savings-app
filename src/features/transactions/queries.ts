@@ -59,6 +59,8 @@ export type TransactionDetail = FeedRow & {
   mcc: string | null;
   ai_confidence: number | null;
   categorised_at: string | null;
+  /** What "every time" rules match on; null when the bank gave no name at all. */
+  merchant_key: string | null;
 };
 
 export function useTransaction(id: string | undefined) {
@@ -68,7 +70,9 @@ export function useTransaction(id: string | undefined) {
     queryFn: async () => {
       const { data, error } = await getSupabase()
         .from('transactions')
-        .select(`${FEED_SELECT}, value_date, endute_category, mcc, ai_confidence, categorised_at`)
+        .select(
+          `${FEED_SELECT}, value_date, endute_category, mcc, ai_confidence, categorised_at, merchant_key`,
+        )
         .eq('id', id!)
         .maybeSingle();
       if (error) throw error;
@@ -87,6 +91,7 @@ export function usePocketOptions() {
       const { data, error } = await getSupabase()
         .from('pockets')
         .select('id, name, emoji')
+        .eq('kind', 'spending')
         .is('archived_at', null)
         .order('sort_order');
       if (error) throw error;

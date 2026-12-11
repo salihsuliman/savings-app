@@ -38,7 +38,10 @@ export function fromPence(pence: number): string {
   return `${sign}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, '0')}`;
 }
 
-/** Lowercased, punctuation-free key used for merchant rules and refund matching. */
+/**
+ * Lowercased, punctuation-free key used for refund matching. Merchant rules use the SQL twin,
+ * public.merchant_key(): change both together.
+ */
 export function merchantKey(t: {
   merchant_name: string | null;
   counterparty: string | null;

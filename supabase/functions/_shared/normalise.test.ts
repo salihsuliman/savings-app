@@ -51,6 +51,12 @@ Deno.test('merchantKey normalises merchant text', () => {
   );
   assertEquals(merchantKey({ merchant_name: null, counterparty: null, description: null }), null);
   assertEquals(merchantKey({ merchant_name: '***', counterparty: null, description: null }), null);
+  // Same cases as public.merchant_key() in supabase/tests/database/pockets.test.sql.
+  const key = (m: string | null, c: string | null, d: string | null) =>
+    merchantKey({ merchant_name: m, counterparty: c, description: d });
+  assertEquals(key(null, 'M&S Simply-Food', 'x'), 'm&s simply food');
+  assertEquals(key(null, null, 'TFL.GOV.UK/CP'), 'tfl gov cp');
+  assertEquals(key('London Ltd', null, null), null);
 });
 
 function tx(amount: string): EnduteTransaction {

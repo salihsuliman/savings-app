@@ -1,0 +1,99 @@
+# Phase 4: create a pocket, move a transaction into it, then archive it.
+# Assumes a signed-in session on sandbox data (sign-in helper added in Phase 7).
+appId: com.kerenlabs.savings
+tags:
+  - phase4
+---
+- launchApp
+- runFlow: _open-dev-bundle.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'home-screen'
+    timeout: 90000
+- tapOn:
+    id: 'tab-pockets'
+- extendedWaitUntil:
+    visible:
+      id: 'pockets-new'
+    timeout: 30000
+- takeScreenshot: phase4-pockets
+- tapOn:
+    id: 'pockets-new'
+- tapOn:
+    id: 'pocket-name'
+- inputText: 'Maestro test'
+- tapOn:
+    id: 'pocket-budget'
+- inputText: '50'
+- takeScreenshot: phase4-pocket-form
+- tapOn:
+    id: 'pocket-form' # dismiss the keyboard
+- scrollUntilVisible:
+    element:
+      id: 'pocket-save'
+    direction: DOWN
+- tapOn:
+    id: 'pocket-save'
+- extendedWaitUntil:
+    visible:
+      id: 'pockets-screen'
+    timeout: 15000
+- tapOn:
+    id: 'tab-transactions'
+- tapOn:
+    id: 'tx-row-.*'
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: 'transaction-move'
+    timeout: 10000
+- tapOn:
+    id: 'transaction-move'
+- takeScreenshot: phase4-move-pick
+- scrollUntilVisible:
+    element:
+      text: 'Maestro test'
+    direction: DOWN
+- tapOn: 'Maestro test'
+- extendedWaitUntil:
+    visible:
+      id: 'move-confirm'
+    timeout: 10000
+- takeScreenshot: phase4-move-confirm
+- tapOn:
+    id: 'move-just-this'
+- tapOn:
+    id: 'move-save'
+- extendedWaitUntil:
+    visible:
+      id: 'transaction-moved'
+    timeout: 10000
+- takeScreenshot: phase4-moved
+- tapOn:
+    id: 'transaction-close'
+- tapOn:
+    id: 'tab-pockets'
+- scrollUntilVisible:
+    element:
+      text: 'Maestro test.*'
+    direction: DOWN
+- tapOn: 'Maestro test.*'
+- extendedWaitUntil:
+    visible:
+      id: 'pocket-hero'
+    timeout: 10000
+- takeScreenshot: phase4-pocket-detail
+- tapOn:
+    id: 'pocket-edit'
+- scrollUntilVisible:
+    element:
+      id: 'pocket-archive'
+    direction: DOWN
+- tapOn:
+    id: 'pocket-archive'
+- tapOn: 'Archive'
+- extendedWaitUntil:
+    visible:
+      id: 'pockets-screen'
+    timeout: 15000
+- takeScreenshot: phase4-archived

@@ -48,7 +48,27 @@ function App() {
               sheetCornerRadius: 24,
             }}
           />
-          <Stack.Screen name="settings" options={{ headerShown: true, title: 'Settings' }} />
+          <Stack.Screen
+            name="pocket/[id]"
+            options={{
+              headerShown: true,
+              title: 'Pocket',
+              headerBackButtonDisplayMode: 'minimal',
+              headerTintColor: colors.accent,
+              headerTitleStyle: { color: colors.text },
+              headerStyle: { backgroundColor: colors.background },
+              headerShadowVisible: false,
+            }}
+          />
+          <Stack.Screen name="pocket-form" options={{ presentation: 'modal' }} />
+          <Stack.Screen
+            name="settings"
+            options={{
+              headerShown: true,
+              title: 'Settings',
+              headerBackButtonDisplayMode: 'minimal',
+            }}
+          />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="sign-in" />

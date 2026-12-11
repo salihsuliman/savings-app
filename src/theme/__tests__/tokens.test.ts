@@ -18,6 +18,9 @@ describe('colour contrast (WCAG AA, 4.5:1 for body text)', () => {
   it.each(Object.entries(pocketColors))('pocket colour %s', (_, { bg, fg }) => {
     expect(contrast(bg, fg)).toBeGreaterThanOrEqual(4.5);
   });
+  it.each(Object.entries(pocketColors))('over-budget red on pocket colour %s', (_, { bg }) => {
+    expect(contrast(colors.overBudget, bg)).toBeGreaterThanOrEqual(4.5);
+  });
   it.each(Object.entries({ ...bankColors, fallback: fallbackBankColor }))(
     'white text on bank colour %s',
     (_, bg) => {

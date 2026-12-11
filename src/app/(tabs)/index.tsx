@@ -4,12 +4,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AccountCard } from '@/components/AccountCard';
 import { Money } from '@/components/Money';
+import { PocketGrid } from '@/components/PocketGrid';
 import { ScreenTitle, SettingsButton, SyncNotice } from '@/components/Screen';
 import { TransactionRow } from '@/components/TransactionRow';
 import { EmptyState, ErrorState, ListSkeleton, ProgressBar, Skeleton } from '@/components/ui';
 import { useAccountOverview } from '@/features/accounts/queries';
 import { homeNumbers } from '@/features/home/model';
 import { useCurrentPeriod, usePocketSummary } from '@/features/home/queries';
+import { withSpend } from '@/features/pockets/model';
+import { usePockets } from '@/features/pockets/queries';
 import { useRecentTransactions } from '@/features/transactions/queries';
 import { useRefresh } from '@/features/sync/useSync';
 import { daysLeftInPeriod, formatMoneyShort, moneyLabel, relativeTime } from '@/lib/format';
@@ -18,7 +21,10 @@ import { colors, fontSize, minTap, radius, space } from '@/theme/tokens';
 export default function HomeScreen() {
   const accounts = useAccountOverview();
   const period = useCurrentPeriod();
-  const pockets = usePocketSummary(period.data);
+  const summary = usePocketSummary(period.data);
+  const allPockets = usePockets();
+  const pockets = allPockets.data?.filter((p) => !p.archived_at);
+  const live = new Set(pockets?.map((p) => p.id));
   const recent = useRecentTransactions(6);
   const refresh = useRefresh();
 
@@ -26,6 +32,9 @@ export default function HomeScreen() {
     router.push({ pathname: '/transaction/[id]', params: { id } });
   const openAccount = (id: string) =>
     router.push({ pathname: '/transactions', params: { account: id } });
+
+  const openPocket = (id: string) => router.push({ pathname: '/pocket/[id]', params: { id } });
+  const hasOwnPockets = pockets?.some((p) => !p.is_system) ?? false;
 
   const loading = accounts.isPending || period.isPending;
   const failed = accounts.isError || period.isError;
@@ -77,9 +86,28 @@ export default function HomeScreen() {
             accounts={accounts.data}
             periodEnd={period.data.period_end}
             periodStartDay={Number(period.data.period_start.slice(8, 10))}
-            pockets={pockets.data ?? []}
+            pockets={(summary.data ?? []).filter((s) => live.has(s.pocket_id))}
             onAccount={openAccount}
           />
+        )}
+
+        {!loading && !failed && accounts.data.length > 0 && pockets && summary.data && (
+          <View style={styles.section} testID="home-pockets">
+            <View style={styles.sectionHead}>
+              <Text style={styles.sectionTitle} accessibilityRole="header">
+                Pockets
+              </Text>
+              <Pressable
+                onPress={() => router.push(hasOwnPockets ? '/pockets' : '/pocket-form')}
+                accessibilityRole="button"
+                accessibilityLabel={hasOwnPockets ? 'See all pockets' : 'New pocket'}
+                testID="home-pockets-link"
+                style={styles.link}>
+                <Text style={styles.linkText}>{hasOwnPockets ? 'See all' : 'New pocket'}</Text>
+              </Pressable>
+            </View>
+            <PocketGrid pockets={withSpend(pockets, summary.data)} onPress={openPocket} />
+          </View>
         )}
 
         {!loading && !failed && accounts.data.length > 0 && (

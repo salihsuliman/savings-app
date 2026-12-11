@@ -199,7 +199,7 @@ export type Database = {
           sort_order?: number;
           target_amount?: number | null;
           updated_at?: string;
-          user_id: string;
+          user_id?: string;
         };
         Update: {
           archived_at?: string | null;
@@ -332,6 +332,7 @@ export type Database = {
           is_sandbox: boolean;
           kind: string;
           mcc: string | null;
+          merchant_key: string | null;
           merchant_name: string | null;
           pocket_id: string | null;
           raw: Json | null;
@@ -362,6 +363,7 @@ export type Database = {
           is_sandbox?: boolean;
           kind: string;
           mcc?: string | null;
+          merchant_key?: string | null;
           merchant_name?: string | null;
           pocket_id?: string | null;
           raw?: Json | null;
@@ -392,6 +394,7 @@ export type Database = {
           is_sandbox?: boolean;
           kind?: string;
           mcc?: string | null;
+          merchant_key?: string | null;
           merchant_name?: string | null;
           pocket_id?: string | null;
           raw?: Json | null;
@@ -481,6 +484,27 @@ export type Database = {
           period_start: string;
         }[];
       };
+      merchant_key: {
+        Args: {
+          p_counterparty: string;
+          p_description: string;
+          p_merchant: string;
+        };
+        Returns: string;
+      };
+      merchant_match_count: {
+        Args: { p_pocket_id: string; p_transaction_id: string };
+        Returns: number;
+      };
+      move_transaction: {
+        Args: {
+          p_every_time?: boolean;
+          p_include_past?: boolean;
+          p_pocket_id: string;
+          p_transaction_id: string;
+        };
+        Returns: number;
+      };
       period_bounds: {
         Args: { p_on: string; p_start_day: number };
         Returns: {
@@ -505,6 +529,7 @@ export type Database = {
           transaction_count: number;
         }[];
       };
+      reorder_pockets: { Args: { p_ids: string[] }; Returns: undefined };
       set_transaction_kinds: {
         Args: { p_changes: Json; p_user_id: string };
         Returns: number;

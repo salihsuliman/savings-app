@@ -1,0 +1,172 @@
+import { useState } from 'react';
+import { StyleSheet, Switch, Text, View } from 'react-native';
+
+import { Button } from '@/components/Button';
+import { RadioRow } from '@/components/Radio';
+import { colors, fontSize, maxFontScale, minTap, pocketColor, radius, space } from '@/theme/tokens';
+
+import type { Pocket } from './model';
+
+type Props = {
+  pockets: Pick<Pocket, 'id' | 'name' | 'emoji' | 'color'>[];
+  /** Where the transaction is now. */
+  currentId: string | null;
+  /** Null when the bank gave no name to remember, so only this one can move. */
+  merchant: string | null;
+  /** The chosen pocket, or null while picking. */
+  targetId: string | null;
+  onTarget: (id: string | null) => void;
+  /** Other transactions from this merchant that could move too. */
+  pastCount: number;
+  saving: boolean;
+  error: string | null;
+  onMove: (choice: { everyTime: boolean; includePast: boolean }) => void;
+  onNewPocket: () => void;
+  onCancel: () => void;
+};
+
+/** Pick a pocket, then say whether it's every time from this merchant or just this once. */
+export function MoveToPocket(props: Props) {
+  const target = props.pockets.find((p) => p.id === props.targetId);
+  return target ? (
+    // Keyed so the choice starts fresh for each pocket.
+    <Confirm key={target.id} {...props} target={target} />
+  ) : (
+    <View style={styles.block} testID="move-pick">
+      <Title>Move to a pocket</Title>
+      <View style={styles.list} accessibilityRole="radiogroup">
+        {props.pockets.map((p) => (
+          <RadioRow
+            key={p.id}
+            testID={`move-pocket-${p.id}`}
+            label={p.name}
+            detail={p.id === props.currentId ? 'Here now' : undefined}
+            selected={p.id === props.currentId}
+            onPress={() => props.onTarget(p.id)}
+            leading={
+              <View style={[styles.emoji, { backgroundColor: pocketColor(p.color).bg }]}>
+                <Text style={styles.emojiText} allowFontScaling={false} accessible={false}>
+                  {p.emoji ?? '•'}
+                </Text>
+              </View>
+            }
+          />
+        ))}
+      </View>
+      <Button
+        label="New pocket"
+        variant="secondary"
+        onPress={props.onNewPocket}
+        testID="move-new-pocket"
+      />
+      <Button label="Cancel" variant="secondary" onPress={props.onCancel} testID="move-cancel" />
+    </View>
+  );
+}
+
+function Confirm({
+  target,
+  merchant,
+  pastCount,
+  saving,
+  error,
+  onMove,
+  onTarget,
+}: Props & { target: Props['pockets'][number] }) {
+  const [everyTime, setEveryTime] = useState(merchant !== null);
+  const [includePast, setIncludePast] = useState(false);
+  const offerPast = everyTime && pastCount > 0;
+
+  return (
+    <View style={styles.block} testID="move-confirm">
+      <Title>{`Move to ${target.emoji ? `${target.emoji} ` : ''}${target.name}`}</Title>
+      {merchant !== null && (
+        <View style={styles.list} accessibilityRole="radiogroup">
+          <RadioRow
+            testID="move-every-time"
+            label={`Every time from ${merchant}`}
+            detail="New ones will go here automatically"
+            selected={everyTime}
+            onPress={() => setEveryTime(true)}
+          />
+          <RadioRow
+            testID="move-just-this"
+            label="Just this one"
+            detail="A one-off"
+            selected={!everyTime}
+            onPress={() => setEveryTime(false)}
+          />
+        </View>
+      )}
+      {offerPast && (
+        <View style={styles.past}>
+          <Text style={styles.pastText}>
+            Also move {pastCount} other {pastCount === 1 ? 'transaction' : 'transactions'} from{' '}
+            {merchant}
+          </Text>
+          <Switch
+            testID="move-include-past"
+            value={includePast}
+            onValueChange={setIncludePast}
+            accessibilityLabel={`Also move ${pastCount} other transactions from ${merchant}`}
+            trackColor={{ true: colors.accent }}
+          />
+        </View>
+      )}
+      {error && (
+        <Text style={styles.error} accessibilityRole="alert" testID="move-error">
+          {error}
+        </Text>
+      )}
+      <Button
+        label="Move"
+        testID="move-save"
+        loading={saving}
+        onPress={() => onMove({ everyTime, includePast: offerPast && includePast })}
+      />
+      <Button
+        label="Choose another pocket"
+        variant="secondary"
+        testID="move-back"
+        disabled={saving}
+        onPress={() => onTarget(null)}
+      />
+    </View>
+  );
+}
+
+function Title({ children }: { children: string }) {
+  return (
+    <Text
+      style={styles.title}
+      accessibilityRole="header"
+      maxFontSizeMultiplier={maxFontScale.heading}>
+      {children}
+    </Text>
+  );
+}
+
+const styles = StyleSheet.create({
+  block: { gap: space.lg },
+  title: { fontSize: fontSize.title, fontWeight: '700', color: colors.text },
+  list: { gap: space.sm },
+  emoji: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emojiText: { fontSize: 18 },
+  past: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: minTap,
+    padding: space.lg,
+    borderRadius: radius.row,
+    backgroundColor: colors.surface,
+  },
+  pastText: { flex: 1, fontSize: fontSize.body, color: colors.text },
+  error: { fontSize: fontSize.body, color: colors.overBudget },
+});

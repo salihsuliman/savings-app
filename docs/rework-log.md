@@ -262,3 +262,44 @@ One entry per phase: what was built, what was checked, anything deferred.
 - Merchant logos: choose one.
   - Keep the initials (free, private).
   - Use a logo service. It would receive the shop domains you buy from (e.g. `tesco.com`), which says something about your spending, and may cost a little.
+
+## Kitty: name, logo and icon (11 Dec 2026)
+
+- The app is called Kitty. The logo is a cat-eared money pot with a coin and three pocket bars; sources are in `assets/brand/`.
+- Installed on Salih's iPhone 16 as a Release build, signed with automatic provisioning under team L42L7YBYTV.
+
+## Phase 4: Pockets (11 Dec 2026)
+
+**Built**
+
+- Database (`20261211160000_pockets.sql`, pushed):
+  - `sort_new_spend` trigger: every spending row gets a pocket, from a merchant rule or else Other. It only fills empty pockets, so it never overrides a choice. It runs inside the existing sync, so no function needed redeploying.
+  - `merchant_key()` and a generated `transactions.merchant_key` column. It's the SQL twin of `merchantKey()` in `normalise.ts`; both are tested on the same cases.
+  - `move_transaction()`: the move, the rule and any past rows change in one step. `merchant_match_count()` supplies the number in the offer. `reorder_pockets()` saves the order.
+  - Pending payments: Endute gives a payment a new id when it clears, and a sync replaces pending rows, so a pocket chosen by hand would have been lost. The sync now carries it over (same account, merchant and amount, within 7 days).
+  - Changing `accounts.amount_sign` re-signs that account's whole history (the Phase 3 known gap).
+- Pockets tab: two-column grid (one column at very large text), new pocket, reorder with arrows (works with VoiceOver), archived pockets with Restore, and a note when AI sorting is off.
+- Pocket screen: amount left or over, progress bar, "Goes here every time" merchants with a remove button, and all its transactions.
+- Pocket form: name, icon, one of 10 colours, optional budget, optional description for the AI. Archive asks first.
+- Home: the pocket grid.
+- Transaction sheet: Move → pick a pocket → "Every time from Tesco" or "Just this one". "Every time" can also move the other existing transactions from that merchant; ones placed by hand stay put.
+
+**Gate** (device and screenshot checks wait for Phase 7, as agreed)
+
+- `npm run check`: typecheck and lint clean, Jest 104/104, Deno 43/43. `npm run test:db`: 68/68. `npm run test:sync-local`: 6/6.
+- Done-when, on local synthetic data through the app's own calls: pocket totals match a hand count, and a move updates both pockets at once.
+- Done-when, on real data (counts and pass/fail only): 1,260 of 1,260 spending rows have a pocket, and 0 pocket totals differ from the hand count. A sync after the push succeeded.
+- The over-budget red was 4.47:1 on indigo tiles, so it's now #BF2626; a test covers every pocket colour.
+- Maestro flow `phase4-pockets` is written, to run in Phase 7.
+
+**Decisions**
+
+- The plan had every move write a rule. At Salih's request the app asks each time instead.
+- "Apply to past transactions" was planned for Phase 5; it's here because it's part of the same question.
+- A rule names exactly what it matches: a PayPal payment says "Every time from Paypal", because the key ignores what follows the `*`.
+- Pockets can be archived, not deleted, in the app.
+
+**Known limits**
+
+- A hand-picked pocket on a pending payment is lost if the bank renames the merchant as it clears, or if the pending row disappears one sync before the booked one arrives.
+- Only spending goes into pockets. Refunds don't reduce a pocket's total.

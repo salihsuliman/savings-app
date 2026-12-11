@@ -31,6 +31,14 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="pockets"
+        options={{
+          title: 'Pockets',
+          tabBarButtonTestID: 'tab-pockets',
+          tabBarIcon: icon({ ios: 'square.grid.2x2.fill', android: 'grid_view' }),
+        }}
+      />
+      <Tabs.Screen
         name="transactions"
         options={{
           title: 'Transactions',

@@ -16,7 +16,7 @@ export const colors = {
   accent: '#3D5AFE',
   accentSoft: '#F0F2FF',
   moneyIn: '#107A42',
-  overBudget: '#C62828',
+  overBudget: '#BF2626',
   warning: '#9A5B00',
   warningSoft: '#FFF3DC',
   errorSoft: '#FDECEC',
