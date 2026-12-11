@@ -186,6 +186,14 @@ One entry per phase: what was built, what was checked, anything deferred.
 - The next sync succeeded with no errors: 7 accounts, 3,408 transactions written. (I checked only how the run ended; you run `verify:sync` on the real data.)
 - The spec also marks `consent_renewal_due` and `oldest_booking_date` as never null, while their descriptions say they can be. The code already accepts null for both.
 
+**Real banks (11 Dec 2026)**
+
+- `verify:sync`: 0 failed. The warnings were only possible duplicates, and all 12 groups (25 rows) carry different bank transaction ids, so they are genuine repeats.
+- Endute's portal has no documented way to remove the sandbox bank, and its API is read-only, so the sandbox came back on the next sync. The sync now ignores sandbox records (`sandbox: true`) whenever at least one real bank is linked. With no real bank linked, the sandbox still works for testing. Covered by a new end-to-end test. Sandbox rows were deleted again: 1 connection, 3 accounts and 1,899 transactions.
+- When two connections share a bank, accounts now attach to the `linked` one. Lloyds has a failed first connection in `error` status alongside the working one. Before this fix, the account match depended on the order Endute listed them in.
+- After the redeploy: the sync succeeded with 4 real accounts (American Express: 2 cards; Lloyds: current account and card) and no sandbox rows.
+- Still with Salih: compare balances; link Monzo and HSBC if wanted; check one recent purchase on the card with only 7 transactions (43% of its rows are positive, which passes but on a small sample). Ask Endute support to remove the sandbox and the failed Lloyds connections (optional).
+
 **Notes and assumptions**
 
 - Endute's account record doesn't say which connection it belongs to. Accounts are matched to connections by institution name, which is fine with one connection per bank.

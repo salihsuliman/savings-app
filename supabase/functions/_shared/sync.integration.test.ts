@@ -82,7 +82,8 @@ Deno.test({
       assertEquals(rows!.length, 97, 'no duplicates after two syncs');
       assertEquals(rows!.filter((r) => r.is_pending).length, 2);
 
-      const kindOf = (desc: string) => rows!.filter((r) => r.description === desc).map((r) => r.kind);
+      const kindOf = (desc: string) =>
+        rows!.filter((r) => r.description === desc).map((r) => r.kind);
       assertEquals(kindOf('AMERICAN EXPRESS'), ['transfer']);
       assertEquals(kindOf('PAYMENT RECEIVED - THANK YOU'), ['transfer']);
       assertEquals(kindOf('TO RAINY DAY SAVINGS'), ['transfer']);
@@ -113,10 +114,13 @@ Deno.test({
         .select('status, trigger, transactions_upserted')
         .eq('user_id', userId)
         .order('started_at');
-      assertEquals(runs!.map((r) => [r.status, r.trigger]), [
-        ['succeeded', 'manual'],
-        ['succeeded', 'cron'],
-      ]);
+      assertEquals(
+        runs!.map((r) => [r.status, r.trigger]),
+        [
+          ['succeeded', 'manual'],
+          ['succeeded', 'cron'],
+        ],
+      );
     }),
 });
 
@@ -232,7 +236,12 @@ Deno.test({
     // No cron secret configured: the cron path is closed entirely.
     const noSecret = cfg();
     assertEquals(
-      (await syncHandler(new Request('http://x', { method: 'POST', headers: { 'x-sync-secret': '' } }), noSecret)).status,
+      (
+        await syncHandler(
+          new Request('http://x', { method: 'POST', headers: { 'x-sync-secret': '' } }),
+          noSecret,
+        )
+      ).status,
       401,
     );
 
@@ -249,19 +258,38 @@ Deno.test({
   sanitizeResources: false,
   fn: async () => {
     const eventId = `evt_test_${crypto.randomUUID()}`;
-    const body = JSON.stringify({ id: eventId, type: 'webhook.test', created_at: '2026-12-10T08:00:00Z', data: {} });
-    const send = async (c: ReturnType<typeof cfg>, sig?: string, ts = String(Math.floor(Date.now() / 1000))) => {
+    const body = JSON.stringify({
+      id: eventId,
+      type: 'webhook.test',
+      created_at: '2026-12-10T08:00:00Z',
+      data: {},
+    });
+    const send = async (
+      c: ReturnType<typeof cfg>,
+      sig?: string,
+      ts = String(Math.floor(Date.now() / 1000)),
+    ) => {
       const headers: Record<string, string> = { 'Endute-Webhook-Timestamp': ts };
       headers['Endute-Webhook-Signature'] = sig ?? (await signPayload(TEST_WHSEC, ts, body));
-      return webhookHandler(new Request('http://x', { method: 'POST', headers, body }), c, () => {});
+      return webhookHandler(
+        new Request('http://x', { method: 'POST', headers, body }),
+        c,
+        () => {},
+      );
     };
 
     // Without both the webhook secret and an Endute key, nothing is accepted.
     assertEquals((await send(cfg({ ENDUTE_WEBHOOK_SECRET: TEST_WHSEC }))).status, 503);
 
-    const c = cfg({ ENDUTE_WEBHOOK_SECRET: TEST_WHSEC, ENDUTE_API_KEY: 'edk_testtest_' + 'y'.repeat(43) });
+    const c = cfg({
+      ENDUTE_WEBHOOK_SECRET: TEST_WHSEC,
+      ENDUTE_API_KEY: 'edk_testtest_' + 'y'.repeat(43),
+    });
     assertEquals((await send(c, 'v1=' + '0'.repeat(64))).status, 401);
-    assertEquals((await send(c, undefined, String(Math.floor(Date.now() / 1000) - 600))).status, 401);
+    assertEquals(
+      (await send(c, undefined, String(Math.floor(Date.now() / 1000) - 600))).status,
+      401,
+    );
 
     const first = await send(c);
     assertEquals(first.status, 200);
@@ -270,9 +298,96 @@ Deno.test({
     assertEquals(await retry.json(), { status: 'duplicate' });
 
     const admin = db();
-    const { data } = await admin.from('webhook_events').select('type, processed_at').eq('id', eventId).single();
+    const { data } = await admin
+      .from('webhook_events')
+      .select('type, processed_at')
+      .eq('id', eventId)
+      .single();
     assertEquals(data!.type, 'webhook.test');
     assert(data!.processed_at);
     await admin.from('webhook_events').delete().eq('id', eventId);
   },
+});
+
+/** The fixture data presented as a real (non-sandbox) bank, plus a failed connection to it. */
+function realSource(s: string): EnduteSource {
+  const base = isolatedSource(s);
+  return {
+    listConnections: async () => {
+      const real = (await base.listConnections()).map((c) => ({ ...c, sandbox: false }));
+      const failed = { ...real[0], id: real[0].id.slice(0, 24) + 'e'.repeat(12), status: 'error' };
+      return [real[0], failed]; // the linked one first: the preference must not depend on order
+    },
+    listAccounts: async () => (await base.listAccounts()).map((a) => ({ ...a, sandbox: false })),
+    getBalance: base.getBalance,
+    listTransactions: async (id, from) =>
+      (await base.listTransactions(id, from)).map((t) => ({ ...t, sandbox: false })),
+  };
+}
+
+Deno.test({
+  name: 'once a real bank is linked, sandbox data is skipped and accounts use the linked connection',
+  ignore: !enabled,
+  sanitizeOps: false,
+  sanitizeResources: false,
+  fn: () =>
+    withUser(async (userId) => {
+      const client = db();
+      const sandbox = isolatedSource(suffix());
+      const real = realSource(suffix());
+
+      // Sandbox only: synced as before.
+      await runSync({ db: client, source: sandbox, userId, trigger: 'manual' });
+      const { count: sandboxRows } = await client
+        .from('accounts')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', userId)
+        .eq('is_sandbox', true);
+      assertEquals(sandboxRows, 3);
+
+      // Sandbox and real together: only the real records are written and synced.
+      const both: EnduteSource = {
+        listConnections: async () => [
+          ...(await sandbox.listConnections()),
+          ...(await real.listConnections()),
+        ],
+        listAccounts: async () => [
+          ...(await sandbox.listAccounts()),
+          ...(await real.listAccounts()),
+        ],
+        getBalance: async (id) => {
+          try {
+            return await real.getBalance(id);
+          } catch {
+            throw new Error('sandbox account was synced after a real bank was linked');
+          }
+        },
+        listTransactions: async (id, from) => {
+          try {
+            return await real.listTransactions(id, from);
+          } catch {
+            throw new Error('sandbox account was synced after a real bank was linked');
+          }
+        },
+      };
+      const res = await runSync({ db: client, source: both, userId, trigger: 'manual' });
+      assertEquals(res.errors, []);
+      assertEquals(res.accountsSynced, 3);
+      assertEquals(res.transactionsUpserted, 97);
+
+      const { data: conns } = await client
+        .from('bank_connections')
+        .select('id, status, is_sandbox')
+        .eq('user_id', userId);
+      const linkedReal = conns!.find((c) => !c.is_sandbox && c.status === 'linked')!;
+      assertEquals(conns!.filter((c) => !c.is_sandbox).length, 2);
+
+      const { data: realAccounts } = await client
+        .from('accounts')
+        .select('connection_id')
+        .eq('user_id', userId)
+        .eq('is_sandbox', false);
+      assertEquals(realAccounts!.length, 3);
+      assert(realAccounts!.every((a) => a.connection_id === linkedReal.id));
+    }),
 });

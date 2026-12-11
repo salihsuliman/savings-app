@@ -79,7 +79,9 @@ function shiftDate(date: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-async function check<T>(p: PromiseLike<{ data: T; error: { message: string } | null }>): Promise<T> {
+async function check<T>(
+  p: PromiseLike<{ data: T; error: { message: string } | null }>,
+): Promise<T> {
   const { data, error } = await p;
   if (error) throw new Error(`database: ${error.message}`);
   return data;
@@ -114,7 +116,11 @@ export async function runSync(opts: {
   let transactionsUpserted = 0;
 
   const run = await check(
-    db.from('sync_runs').insert({ user_id: userId, trigger, status: 'running' }).select('id').single(),
+    db
+      .from('sync_runs')
+      .insert({ user_id: userId, trigger, status: 'running' })
+      .select('id')
+      .single(),
   );
   const runId = (run as { id: string }).id;
 
@@ -124,8 +130,14 @@ export async function runSync(opts: {
   };
 
   try {
-    // 1. Connections.
-    const connections = await source.listConnections();
+    // 1. Connections and accounts from Endute. Once any real bank is linked, sandbox
+    // records (marked sandbox: true by Endute) are ignored, because Endute's portal
+    // offers no documented way to remove the sandbox bank.
+    const allConnections = await source.listConnections();
+    const allAccounts = await source.listAccounts();
+    const hasReal = allConnections.some((c) => !c.sandbox) || allAccounts.some((a) => !a.sandbox);
+    const connections = hasReal ? allConnections.filter((c) => !c.sandbox) : allConnections;
+    const enduteAccounts = hasReal ? allAccounts.filter((a) => !a.sandbox) : allAccounts;
     const connectionRows = connections.map((c) => ({
       user_id: userId,
       endute_connection_id: c.id,
@@ -147,13 +159,17 @@ export async function runSync(opts: {
     // 2. Accounts. Only Endute-owned columns are written, so the user's amount_sign,
     // is_hidden and sort_order survive. Endute doesn't say which connection an account
     // belongs to; with one connection per institution we match on institution name.
-    const enduteAccounts = await source.listAccounts();
-    const connByInstitution = new Map(
-      connections.map((c) => [
+    // Several connections can share an institution (e.g. a failed first attempt in
+    // 'error' plus a working one): prefer the linked connection.
+    const connByInstitution = new Map<string, string | null>();
+    for (const c of [...connections].sort(
+      (a, b) => Number(a.status === 'linked') - Number(b.status === 'linked'),
+    )) {
+      connByInstitution.set(
         c.institution,
         savedConnections.find((s) => s.endute_connection_id === c.id)?.id ?? null,
-      ]),
-    );
+      );
+    }
     const accountRows = enduteAccounts.map((a) => ({
       user_id: userId,
       connection_id: connByInstitution.get(a.institution) ?? null,
@@ -172,12 +188,13 @@ export async function runSync(opts: {
           .gte('created_at', runStart),
       );
     }
-    const accounts = (await check(
+    const stored = (await check(
       db
         .from('accounts')
-        .select('id, endute_account_id, name, institution, kind, amount_sign')
+        .select('id, endute_account_id, name, institution, kind, amount_sign, is_sandbox')
         .eq('user_id', userId),
-    )) as AccountRecord[];
+    )) as (AccountRecord & { is_sandbox: boolean })[];
+    const accounts = hasReal ? stored.filter((a) => !a.is_sandbox) : stored;
     const own: OwnAccount[] = accounts.map((a) => ({
       id: a.id,
       name: a.name,
@@ -229,7 +246,14 @@ export async function runSync(opts: {
         )) as { booking_date: string }[];
         const from = last[0] ? shiftDate(last[0].booking_date, -OVERLAP_DAYS) : null;
         const fetched = await source.listTransactions(account.endute_account_id, from);
-        transactionsUpserted += await writeTransactions(db, userId, account, fetched, own, accounts);
+        transactionsUpserted += await writeTransactions(
+          db,
+          userId,
+          account,
+          fetched,
+          own,
+          accounts,
+        );
         accountsSynced++;
       } catch (e) {
         fail(e);
@@ -276,7 +300,10 @@ async function writeTransactions(
   //  - any account, near the new rows: transfer pairs that span two syncs;
   //  - this account's purchases in the 90 days before: refunds of earlier purchases.
   let existing: TxCandidate[] = [];
-  const booked = candidates.filter((c) => !c.is_pending).map((c) => c.booking_date).sort();
+  const booked = candidates
+    .filter((c) => !c.is_pending)
+    .map((c) => c.booking_date)
+    .sort();
   if (booked.length) {
     const lo = shiftDate(booked[0], -PAIR_LOOKBACK_DAYS);
     const hi = shiftDate(booked[booked.length - 1], PAIR_LOOKBACK_DAYS);
@@ -335,7 +362,9 @@ async function writeTransactions(
   // Existing rows that a new row completes a transfer pair with. Only ever promote to
   // 'transfer': an existing row's other evidence may sit outside the window we loaded.
   const changes = existing
-    .filter((e) => e.id && e.kind !== 'transfer' && kinds.get(e.endute_transaction_id) === 'transfer')
+    .filter(
+      (e) => e.id && e.kind !== 'transfer' && kinds.get(e.endute_transaction_id) === 'transfer',
+    )
     .map((e) => ({ id: e.id, kind: kinds.get(e.endute_transaction_id) }));
   if (changes.length) {
     await check(db.rpc('set_transaction_kinds', { p_user_id: userId, p_changes: changes }));
