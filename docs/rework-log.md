@@ -385,3 +385,14 @@ Salih asked for three things. Migration `20261211220000_home_choices.sql` (pushe
 - **"Count as spent"** on each pocket, there or in the pocket's form. Off leaves it out of "You spent" and out of "left for N days". Savings buckets never count. The card says what's left out.
 
 Checked: Jest 158/158, database 105/105, and the new `choices` device flow on iPhone SE and 16 Pro Max.
+
+## Staying current, and transactions by month (11 Dec 2026)
+
+Salih noticed pulling down didn't bring the newest transactions. Syncing worked; Endute's API only serves the copy it already holds and never triggers a bank fetch, and pending transactions are off until switched on per account in its dashboard. Salih has those steps.
+
+- Kitty now refreshes when opened or returned to, and asks Endute again if it's been 10 minutes (`useAutoSync`). Before, it kept showing what it had until pulled down.
+- Accounts says when Kitty last checked and, separately, when a bank last sent something new. "Last synced just now" hid that difference.
+- Webhooks: `ENDUTE_WEBHOOK_SECRET` is now set and the endpoint answers 401 to an unsigned request, as it should. No delivery has arrived yet.
+- Transactions shows one month at a time, starting with this one: arrows, a list of months, All time, and the month's total. Searching covers every month. The choice resets when the app closes.
+
+Checked: Jest 163/163. Device flow `months` on iPhone SE (normal and largest text) and 16 Pro Max.

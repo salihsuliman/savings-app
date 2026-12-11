@@ -1,0 +1,63 @@
+# Step through months in Transactions, jump to one, and see all time.
+appId: ${APP_ID}
+tags:
+  - months
+---
+- runFlow: _start.yaml
+- tapOn:
+    id: 'tab-transactions'
+- extendedWaitUntil:
+    visible:
+      id: 'month-label'
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: 'tx-row-.*'
+    timeout: 15000
+- copyTextFrom:
+    id: 'month-label'
+- evalScript: ${output.now = maestro.copiedText}
+- takeScreenshot: months-now
+- tapOn:
+    id: 'month-previous'
+- extendedWaitUntil:
+    visible:
+      id: 'tx-row-.*'
+    timeout: 15000
+- copyTextFrom:
+    id: 'month-label'
+- assertTrue: ${maestro.copiedText != output.now}
+- takeScreenshot: months-previous
+- tapOn:
+    id: 'month-next'
+- copyTextFrom:
+    id: 'month-label'
+- assertTrue: ${maestro.copiedText == output.now}
+- tapOn:
+    id: 'month-pick'
+- extendedWaitUntil:
+    visible:
+      id: 'month-all'
+    timeout: 10000
+- takeScreenshot: months-pick
+- tapOn:
+    id: 'month-all'
+- extendedWaitUntil:
+    visible: 'All time'
+    timeout: 10000
+- takeScreenshot: months-all
+- tapOn:
+    id: 'transactions-search'
+- inputText: 'tesco'
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: 'month-searching'
+    timeout: 10000
+- takeScreenshot: months-search
+- tapOn:
+    id: 'tab-accounts'
+- extendedWaitUntil:
+    visible:
+      id: 'accounts-sync-card'
+    timeout: 10000

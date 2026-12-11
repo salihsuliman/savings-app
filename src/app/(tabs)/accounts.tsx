@@ -44,6 +44,14 @@ export default function AccountsScreen() {
   const openPortal = () => openEndute(refresh.onRefresh);
 
   const notSetUp = config.data && !config.data.bankSync;
+  // Asking Endute isn't the same as a bank having anything new to say, so show both.
+  const sent = relativeTime(
+    connections.data
+      ?.flatMap((c) => c.accounts.map((a) => a.last_synced_at))
+      .filter((x): x is string => !!x)
+      .sort()
+      .at(-1),
+  );
   const synced = relativeTime(lastSync.data?.finished_at ?? lastSync.data?.started_at);
 
   return (
@@ -72,7 +80,7 @@ export default function AccountsScreen() {
               <Text style={styles.body} testID="accounts-last-sync">
                 {lastSync.data
                   ? lastSync.data.status === 'succeeded'
-                    ? `Last synced ${synced}. Syncs every 2 hours.`
+                    ? `Checked ${synced}.${sent ? ` Your banks last sent something new ${sent}.` : ''}`
                     : `The last sync ${synced} didn’t finish. Pull down to try again.`
                   : 'Not synced yet. Pull down to sync.'}
               </Text>

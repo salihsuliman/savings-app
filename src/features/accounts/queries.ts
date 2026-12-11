@@ -46,6 +46,8 @@ export type ConnectionAccount = {
   currency: string;
   balance: number | null;
   balance_fetched_at: string | null;
+  /** When the bank last sent new transactions, by way of Endute. */
+  last_synced_at: string | null;
   is_hidden: boolean;
   masked_identifier: string | null;
   sort_order: number;
@@ -68,7 +70,7 @@ export function useConnections() {
       const { data, error } = await getSupabase()
         .from('bank_connections')
         .select(
-          'id, institution, status, consent_renewal_due, expires_at, accounts(id, name, kind, currency, balance, balance_fetched_at, is_hidden, masked_identifier, sort_order)',
+          'id, institution, status, consent_renewal_due, expires_at, accounts(id, name, kind, currency, balance, balance_fetched_at, last_synced_at, is_hidden, masked_identifier, sort_order)',
         )
         .order('institution');
       if (error) throw error;

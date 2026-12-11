@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Button } from '@/components/Button';
 import { DayHeader } from '@/components/DayHeader';
 import { ScreenTitle, SyncNotice } from '@/components/Screen';
 import { TransactionRow } from '@/components/TransactionRow';
@@ -11,8 +12,15 @@ import { EmptyState, ErrorState, ListSkeleton } from '@/components/ui';
 import { bankName } from '@/features/accounts/banks';
 import { useAccountOverview } from '@/features/accounts/queries';
 import { type FeedItem, groupByDay, searchPattern } from '@/features/transactions/model';
-import { usePocketOptions, useTransactionFeed } from '@/features/transactions/queries';
+import { showMonth, useShownMonth } from '@/features/transactions/month';
+import { MonthBar } from '@/features/transactions/MonthBar';
+import {
+  useFirstMonth,
+  usePocketOptions,
+  useTransactionFeed,
+} from '@/features/transactions/queries';
 import { useRefresh } from '@/features/sync/useSync';
+import { monthLabel, shiftMonth } from '@/lib/month';
 import { makeStyles, useTheme } from '@/theme/theme';
 import { fontSize, minTap, radius, space } from '@/theme/tokens';
 import { Icon } from '@/components/Icon';
@@ -36,14 +44,21 @@ export default function TransactionsScreen() {
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounced(search, 300);
 
-  const feed = useTransactionFeed({ search: debouncedSearch, accountId, pocketId });
+  // A search looks through everything; otherwise one month at a time.
+  const shown = useShownMonth();
+  const first = useFirstMonth();
+  const searching = !!searchPattern(debouncedSearch);
+  const month = searching || shown === 'all' ? null : shown;
+  const earlier = month && month > first ? shiftMonth(month, -1) : null;
+
+  const feed = useTransactionFeed({ search: debouncedSearch, accountId, pocketId, month });
   const accounts = useAccountOverview();
   const pockets = usePocketOptions();
   const refresh = useRefresh();
 
   const rows = useMemo(() => feed.data?.pages.flat() ?? [], [feed.data]);
   const items = useMemo(() => groupByDay(rows), [rows]);
-  const filtered = !!accountId || !!pocketId || !!searchPattern(debouncedSearch);
+  const filtered = !!accountId || !!pocketId || searching;
 
   const setFilter = (key: 'account' | 'pocket', id: string | null) =>
     router.setParams({ [key]: id ?? undefined });
@@ -76,6 +91,13 @@ export default function TransactionsScreen() {
           style={styles.searchInput}
         />
       </View>
+
+      <MonthBar
+        month={shown}
+        first={first}
+        searching={searching}
+        withTotal={!accountId && !pocketId}
+      />
 
       <ScrollView
         horizontal
@@ -123,6 +145,8 @@ export default function TransactionsScreen() {
         </View>
       ) : (
         <FlashList<FeedItem>
+          // A new list starts from the top.
+          key={month ?? 'all'}
           testID="transactions-list"
           data={items}
           keyExtractor={(item) => item.key}
@@ -144,19 +168,48 @@ export default function TransactionsScreen() {
           onRefresh={refresh.onRefresh}
           keyboardDismissMode="on-drag"
           ListFooterComponent={
-            feed.isFetchingNextPage ? <ListSkeleton rows={2} /> : <View style={styles.footer} />
+            feed.isFetchingNextPage ? (
+              <ListSkeleton rows={2} />
+            ) : (
+              <View style={styles.footer}>
+                {earlier && !feed.hasNextPage && items.length > 0 && (
+                  <Button
+                    label={`See ${monthLabel(earlier)}`}
+                    variant="secondary"
+                    onPress={() => showMonth(earlier)}
+                    testID="month-see-earlier"
+                  />
+                )}
+              </View>
+            )
           }
           ListEmptyComponent={
             <View style={styles.pad}>
               {filtered ? (
                 <EmptyState
                   testID="transactions-no-results"
-                  title="No matching transactions"
-                  body="Try a different search, or clear the filters."
+                  title={
+                    month ? `Nothing here in ${monthLabel(month)}` : 'No matching transactions'
+                  }
+                  body={
+                    month
+                      ? 'Try another month, or clear the filters.'
+                      : 'Try a different search, or clear the filters.'
+                  }
                   action={{
                     label: 'Clear filters',
                     onPress: clearAll,
                     testID: 'transactions-clear',
+                  }}
+                />
+              ) : earlier ? (
+                <EmptyState
+                  testID="transactions-month-empty"
+                  title={`Nothing in ${monthLabel(shiftMonth(earlier, 1))}`}
+                  action={{
+                    label: `See ${monthLabel(earlier)}`,
+                    onPress: () => showMonth(earlier),
+                    testID: 'transactions-earlier',
                   }}
                 />
               ) : (
@@ -230,5 +283,5 @@ const useStyles = makeStyles((colors) => ({
   chipSelected: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   chipText: { fontSize: fontSize.caption, color: colors.text, fontWeight: '600' },
   chipTextSelected: { color: colors.onAccent },
-  footer: { height: space.xxl },
+  footer: { minHeight: space.xxl, padding: space.lg },
 }));

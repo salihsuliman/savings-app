@@ -26,7 +26,12 @@ export function syncMessage(res: SyncResponse | null, httpStatus?: number): stri
   return "Couldn't sync right now. Showing your last sync.";
 }
 
-async function requestSync(): Promise<string | null> {
+let lastAsked = 0;
+/** Whether a sync was asked for in the last `ms`, by hand or otherwise. */
+export const syncedWithin = (ms: number) => Date.now() - lastAsked < ms;
+
+export async function requestSync(): Promise<string | null> {
+  lastAsked = Date.now();
   const { data, error } = await getSupabase().functions.invoke<SyncResponse>('sync-endute', {
     method: 'POST',
     body: {},

@@ -1,12 +1,19 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
+import { type Month, monthBounds, monthOf } from '@/lib/month';
 import { getSupabase } from '@/lib/supabase';
 
 import { FEED_SELECT, type FeedRow, searchFilter } from './model';
 
 export const PAGE_SIZE = 100;
 
-export type FeedFilter = { search: string; accountId: string | null; pocketId: string | null };
+export type FeedFilter = {
+  search: string;
+  accountId: string | null;
+  pocketId: string | null;
+  /** Leave out for all time. */
+  month?: Month | null;
+};
 
 /** The full feed, newest first, 100 rows a page. */
 export function useTransactionFeed(filter: FeedFilter) {
@@ -15,7 +22,7 @@ export function useTransactionFeed(filter: FeedFilter) {
     queryKey: [
       'transactions',
       'feed',
-      { or, accountId: filter.accountId, pocketId: filter.pocketId },
+      { or, accountId: filter.accountId, pocketId: filter.pocketId, month: filter.month ?? null },
     ],
     // Each search and filter is its own list: don't hold on to them for long.
     gcTime: 5 * 60_000,
@@ -25,6 +32,10 @@ export function useTransactionFeed(filter: FeedFilter) {
       if (or) q = q.or(or);
       if (filter.accountId) q = q.eq('account_id', filter.accountId);
       if (filter.pocketId) q = q.eq('pocket_id', filter.pocketId);
+      if (filter.month) {
+        const { from, to } = monthBounds(filter.month);
+        q = q.gte('booking_date', from).lte('booking_date', to);
+      }
       const { data, error } = await q
         .order('booking_date', { ascending: false })
         .order('created_at', { ascending: false })
@@ -36,6 +47,24 @@ export function useTransactionFeed(filter: FeedFilter) {
     getNextPageParam: (last, pages) =>
       last.length < PAGE_SIZE ? undefined : pages.length * PAGE_SIZE,
   });
+}
+
+/** The month of the oldest transaction; this month until that's known. */
+export function useFirstMonth(): Month {
+  const { data } = useQuery({
+    queryKey: ['transactions', 'first-month'],
+    queryFn: async () => {
+      const { data: row, error } = await getSupabase()
+        .from('transactions')
+        .select('booking_date')
+        .order('booking_date')
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      return row ? row.booking_date.slice(0, 7) : null;
+    },
+  });
+  return data ?? monthOf(new Date());
 }
 
 export function useRecentTransactions(limit = 6) {
