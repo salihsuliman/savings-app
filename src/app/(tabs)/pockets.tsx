@@ -11,7 +11,7 @@ import { Card, EmptyState, ErrorState, ListSkeleton } from '@/components/ui';
 import { useCurrentPeriod, usePocketSummary } from '@/features/home/queries';
 import { moved, type Pocket, pocketErrorMessage, withSpend } from '@/features/pockets/model';
 import { useArchivePocket, usePockets, useReorderPockets } from '@/features/pockets/queries';
-import { useConfigStatus, useRefresh } from '@/features/sync/useSync';
+import { useRefresh } from '@/features/sync/useSync';
 import { daysLeftInPeriod } from '@/lib/format';
 import { colors, fontSize, minTap, radius, space } from '@/theme/tokens';
 
@@ -22,7 +22,6 @@ export default function PocketsScreen() {
   const pockets = usePockets();
   const period = useCurrentPeriod();
   const summary = usePocketSummary(period.data);
-  const config = useConfigStatus();
   const refresh = useRefresh();
   const [reordering, setReordering] = useState(false);
 
@@ -104,13 +103,6 @@ export default function PocketsScreen() {
                   action={{ label: 'New pocket', onPress: newPocket, testID: 'pockets-empty-new' }}
                 />
               </View>
-            )}
-
-            {config.data && !config.data.aiCategorisation && own.length > 0 && (
-              <Text style={[styles.muted, styles.pad]} testID="pockets-ai-off">
-                AI sorting is off. New spending goes to Other, unless you’ve chosen a pocket for
-                that merchant every time.
-              </Text>
             )}
 
             {archived.length > 0 && !reordering && <Archived pockets={archived} />}

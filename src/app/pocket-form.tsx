@@ -200,7 +200,7 @@ function Form({ pocket, all }: { pocket: Pocket | null; all: Pocket[] }) {
         </View>
       </Field>
 
-      <Field label="What goes in it? (optional, helps the AI sort)">
+      <Field label="What goes in it? (optional)">
         <TextInput
           testID="pocket-description"
           style={[styles.input, styles.multiline]}

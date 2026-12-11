@@ -303,3 +303,10 @@ One entry per phase: what was built, what was checked, anything deferred.
 
 - A hand-picked pocket on a pending payment is lost if the bank renames the merchant as it clears, or if the pending row disappears one sync before the booked one arrives.
 - Only spending goes into pockets. Refunds don't reduce a pocket's total.
+
+## Phase 5: AI categorisation (dropped, 11 Dec 2026)
+
+- Salih decided the app doesn't need AI sorting for now, so Phase 5 is skipped. Spending is sorted by "every time" merchant rules; everything else goes to Other.
+- Nothing was deployed or pushed. The unfinished code is in a local git stash named "Phase 5 AI sorting (scrapped 11 Dec 2026, unfinished)".
+- "Apply to past transactions", planned for this phase, was already built in Phase 4.
+- The app no longer mentions AI sorting on the Pockets screen or the pocket form.
