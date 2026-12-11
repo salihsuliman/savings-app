@@ -142,3 +142,25 @@ Deno.test('fixtures load through the same schemas, across pages', async () => {
   assertEquals(recent.filter((t) => t.pending).length, pending); // pending always returned
   assertEquals(recent.every((t) => t.pending || t.booking_date >= '2026-12-01'), true);
 });
+
+Deno.test('an account with a null status is accepted (Endute sends this for real accounts)', async () => {
+  const account = {
+    id: '00000000-0000-4000-8000-0000000000aa',
+    institution: 'Test Bank',
+    name: 'Current',
+    masked_identifier: null,
+    account_type: 'current',
+    currency: 'GBP',
+    status: null,
+    sandbox: true,
+    last_synced_at: null,
+    oldest_booking_date: null,
+    transaction_count: 0,
+    consent_renewal_due: null,
+    available_history_days: null,
+  };
+  const { fn } = fakeFetch(() => ok([account]));
+  const client = createEnduteHttpClient({ apiKey: KEY, fetchFn: fn });
+  const [parsed] = await client.listAccounts();
+  assertEquals(parsed.status, null);
+});

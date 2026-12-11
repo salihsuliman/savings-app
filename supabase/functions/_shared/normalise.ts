@@ -62,7 +62,7 @@ export type AccountRow = {
   name: string;
   kind: AccountKind;
   currency: string;
-  endute_status: string;
+  endute_status: string | null;
   masked_identifier: string | null;
   consent_renewal_due: string | null;
   oldest_booking_date: string | null;

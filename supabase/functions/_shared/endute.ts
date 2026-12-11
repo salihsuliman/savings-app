@@ -25,7 +25,9 @@ export const AccountSchema = z.object({
   masked_identifier: z.string().nullable(),
   account_type: z.string().nullable(),
   currency: z.string(),
-  status: z.string(),
+  // Documented as a required string, but Endute sends null for some real accounts
+  // (seen 11 Dec 2026). Stored for reference only; nothing depends on it.
+  status: z.string().nullable(),
   sandbox: z.boolean(),
   last_synced_at: z.string().nullable(),
   oldest_booking_date: isoDate.nullable(),

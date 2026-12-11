@@ -179,6 +179,13 @@ One entry per phase: what was built, what was checked, anything deferred.
 - A full first sync takes a few seconds. While it runs, `verify:sync` shows `running 1`.
 - 11 Dec 2026: after you linked your real banks, the sandbox data was deleted from the linked project at your request. It was matched only by the `is_sandbox` flag: 1 connection, 3 accounts and 1,899 transactions. None remain.
 
+**Stop condition hit, then fixed (11 Dec 2026)**
+
+- After you linked your real banks, every sync failed. Endute sent `status: null` for 2 real accounts, but its OpenAPI spec says the field is a required, non-null string. The sync's schema check stopped each run before anything was written (10 failed runs).
+- I reported it, and you approved the fix: account `status` is now nullable. It is stored for reference only. Everything else stays strict. A test covers it, and both functions were redeployed.
+- The next sync succeeded with no errors: 7 accounts, 3,408 transactions written. (I checked only how the run ended; you run `verify:sync` on the real data.)
+- The spec also marks `consent_renewal_due` and `oldest_booking_date` as never null, while their descriptions say they can be. The code already accepts null for both.
+
 **Notes and assumptions**
 
 - Endute's account record doesn't say which connection it belongs to. Accounts are matched to connections by institution name, which is fine with one connection per bank.
