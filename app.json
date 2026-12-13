@@ -1,7 +1,8 @@
 {
   "expo": {
-    "name": "Savings",
+    "name": "Kitty",
     "slug": "savings-rework",
+    "owner": "salihsuliman",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -9,12 +10,16 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "com.expo.plaid.rework",
-      "supportsTablet": false
+      "bundleIdentifier": "com.kerenlabs.savings",
+      "supportsTablet": false,
+      "appleTeamId": "L42L7YBYTV",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#3D5AFE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -31,17 +36,30 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#F7F7FA",
+          "image": "./assets/images/splash.png",
+          "imageWidth": 170,
+          "resizeMode": "contain",
+          "dark": {
+            "backgroundColor": "#0E0F13",
+            "image": "./assets/images/splash-dark.png"
+          }
         }
       ],
       "expo-secure-store",
-      "expo-sqlite"
+      "expo-sqlite",
+      "./plugins/without-push",
+      "./plugins/local-test"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "6d63ca1e-ecea-4d75-9adf-4c1b4bf95d8b"
+      }
     }
   }
 }

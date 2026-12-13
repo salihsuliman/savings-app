@@ -1,6 +1,6 @@
 # Shared step: point the dev build at the local Metro bundler.
 # The dev launcher is Expo's UI, not ours, so its elements are matched by text.
-appId: com.expo.plaid.rework
+appId: com.kerenlabs.savings
 ---
 - runFlow:
     when:
