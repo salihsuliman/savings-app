@@ -23,6 +23,7 @@ function tx(p: Partial<FeedRow>): FeedRow {
     counterparty: null,
     brand_domain: null,
     category_source: 'none',
+    hidden: false,
     account: null,
     pocket: null,
     ...p,

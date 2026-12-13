@@ -10,6 +10,7 @@ import { TransactionRow } from '@/components/TransactionRow';
 import { EmptyState, ErrorState, ListSkeleton } from '@/components/ui';
 import { bankName } from '@/features/accounts/banks';
 import { useAccountOverview } from '@/features/accounts/queries';
+import { useAnyHidden } from '@/features/transactions/hide';
 import { type FeedItem, groupByDay, searchPattern } from '@/features/transactions/model';
 import { monthFilter, showMonth, useShownMonth } from '@/features/transactions/month';
 import { EarlierButton, MonthBar } from '@/features/transactions/MonthBar';
@@ -54,6 +55,7 @@ export default function TransactionsScreen() {
   const feed = useTransactionFeed({ search: debouncedSearch, accountId, pocketId, month });
   const accounts = useAccountOverview();
   const pockets = usePocketOptions();
+  const anyHidden = useAnyHidden();
   const refresh = useRefresh();
 
   const rows = useMemo(() => feed.data?.pages.flat() ?? [], [feed.data]);
@@ -130,6 +132,14 @@ export default function TransactionsScreen() {
             testID={`filter-pocket-${p.id}`}
           />
         ))}
+        {anyHidden && (
+          <Chip
+            label="Hidden"
+            selected={false}
+            onPress={() => router.push('/hidden')}
+            testID="filter-hidden"
+          />
+        )}
       </ScrollView>
 
       <SyncNotice message={refresh.message} onDismiss={refresh.dismiss} />

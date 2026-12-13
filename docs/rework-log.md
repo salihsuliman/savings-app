@@ -406,3 +406,14 @@ At Salih's request, every list of transactions now shows a month at a time: Home
 - A bucket's saved total stays the whole amount; the month applies to what went in and out.
 
 Checked: Jest 163/163; device flows on iPhone SE (with the older pocket and savings flows) and 16 Pro Max.
+
+## Hiding transactions (11 Dec 2026)
+
+Salih asked to hide transactions such as card repayments, and future ones like them. Migration `20261211230000_hide_transactions.sql` (pushed).
+
+- **Hide** on any transaction: "Every time: <name>" or "Just this one", optionally with the others already there (on by default for moves between accounts, off for spending, which changes past totals).
+- Hidden transactions leave every list and every total (pockets, "You spent", card spend, savings buckets). Balances come from the bank and don't change.
+- **Settings → Hidden transactions** (also a Hidden chip in Transactions) lists them by month, with the "hidden every time" names. Opening one brings it back, alone or with all like it.
+- Matching uses the same name and kind as pocket rules. On real data, the 82 transfers have 9 names and no changing reference numbers, so "every time" should hold.
+
+Checked: database 126/126, Jest 168/168, device flow `hide`. The `choices` flow failed afterwards because an earlier run had left a card hidden in the local test data.

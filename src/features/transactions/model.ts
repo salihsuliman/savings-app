@@ -6,7 +6,7 @@ export type CategorySource = 'ai' | 'rule' | 'manual' | 'none';
 
 /** Columns selected for every transaction list. Keep in sync with FeedRow below. */
 export const FEED_SELECT =
-  'id, booking_date, amount, currency, kind, is_pending, merchant_name, description, counterparty, brand_domain, category_source, account:accounts(id, name, institution, kind), pocket:pockets(id, name, emoji, color, kind, in_total)';
+  'id, booking_date, amount, currency, kind, is_pending, merchant_name, description, counterparty, brand_domain, category_source, hidden, account:accounts(id, name, institution, kind), pocket:pockets(id, name, emoji, color, kind, in_total)';
 
 export type FeedRow = {
   id: string;
@@ -20,6 +20,8 @@ export type FeedRow = {
   counterparty: string | null;
   brand_domain: string | null;
   category_source: CategorySource;
+  /** Left out of every list and total. */
+  hidden: boolean;
   account: { id: string; name: string; institution: string; kind: string } | null;
   pocket: {
     id: string;

@@ -1,0 +1,82 @@
+# Hide a move between accounts every time, see it in Hidden, and bring it back.
+appId: ${APP_ID}
+tags:
+  - hide
+---
+- runFlow: _start.yaml
+- tapOn:
+    id: 'tab-transactions'
+- tapOn:
+    id: 'transactions-search'
+- inputText: 'american'
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: 'tx-row-.*'
+    timeout: 15000
+- tapOn:
+    id: 'tx-row-.*'
+    index: 0
+- scrollUntilVisible:
+    element:
+      id: 'transaction-hide'
+    direction: DOWN
+- takeScreenshot: hide-sheet
+- tapOn:
+    id: 'transaction-hide'
+- scrollUntilVisible:
+    element:
+      id: 'hide-save'
+    direction: DOWN
+- takeScreenshot: hide-confirm
+- tapOn:
+    id: 'hide-save'
+- extendedWaitUntil:
+    visible:
+      id: 'transactions-no-results'
+    timeout: 15000
+- takeScreenshot: hide-gone
+- tapOn:
+    id: 'tab-home'
+- tapOn:
+    id: 'open-settings'
+- tapOn:
+    id: 'settings-hidden'
+- extendedWaitUntil:
+    visible:
+      id: 'hidden-rules'
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: 'tx-row-.*'
+    direction: DOWN
+    visibilityPercentage: 60
+- takeScreenshot: hide-list
+- tapOn:
+    id: 'tx-row-.*'
+    index: 0
+- scrollUntilVisible:
+    element:
+      id: 'transaction-show'
+    direction: DOWN
+- tapOn:
+    id: 'transaction-show'
+- tapOn:
+    id: 'show-all'
+- scrollUntilVisible:
+    element:
+      id: 'show-save'
+    direction: DOWN
+- takeScreenshot: hide-show
+- tapOn:
+    id: 'show-save'
+- extendedWaitUntil:
+    visible:
+      id: 'transaction-moved'
+    timeout: 15000
+- tapOn:
+    id: 'transaction-close'
+- extendedWaitUntil:
+    visible:
+      id: 'hidden-empty'
+    timeout: 15000

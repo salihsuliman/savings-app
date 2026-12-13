@@ -91,6 +91,10 @@ function App() {
             <Stack.Screen name="pick-month" options={{ presentation: 'modal' }} />
             <Stack.Screen name="customise-home" options={{ presentation: 'modal' }} />
             <Stack.Screen name="savings-entry" options={{ presentation: 'modal' }} />
+            <Stack.Screen
+              name="hidden"
+              options={{ ...detailHeader, title: 'Hidden transactions' }}
+            />
             <Stack.Screen name="settings" options={{ ...detailHeader, title: 'Settings' }} />
           </Stack.Protected>
           <Stack.Protected guard={!signedIn}>

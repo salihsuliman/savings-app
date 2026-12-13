@@ -13,6 +13,8 @@ export type FeedFilter = {
   pocketId: string | null;
   /** Leave out for all time. */
   month?: Month | null;
+  /** Only hidden ones, rather than only the rest. */
+  hidden?: boolean;
 };
 
 /** The full feed, newest first, 100 rows a page. */
@@ -22,13 +24,19 @@ export function useTransactionFeed(filter: FeedFilter) {
     queryKey: [
       'transactions',
       'feed',
-      { or, accountId: filter.accountId, pocketId: filter.pocketId, month: filter.month ?? null },
+      {
+        or,
+        accountId: filter.accountId,
+        pocketId: filter.pocketId,
+        month: filter.month ?? null,
+        hidden: !!filter.hidden,
+      },
     ],
     // Each search and filter is its own list: don't hold on to them for long.
     gcTime: 5 * 60_000,
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
-      let q = getSupabase().from('transactions').select(FEED_SELECT);
+      let q = getSupabase().from('transactions').select(FEED_SELECT).eq('hidden', !!filter.hidden);
       if (or) q = q.or(or);
       if (filter.accountId) q = q.eq('account_id', filter.accountId);
       if (filter.pocketId) q = q.eq('pocket_id', filter.pocketId);
@@ -50,11 +58,11 @@ export function useTransactionFeed(filter: FeedFilter) {
 }
 
 /** The month of the oldest transaction, in one pocket or overall. Null if there are none. */
-export function useFirstMonth(pocketId: string | null = null): Month | null {
+export function useFirstMonth(pocketId: string | null = null, hidden = false): Month | null {
   const { data } = useQuery({
-    queryKey: ['transactions', 'first-month', pocketId],
+    queryKey: ['transactions', 'first-month', pocketId, hidden],
     queryFn: async () => {
-      let q = getSupabase().from('transactions').select('booking_date');
+      let q = getSupabase().from('transactions').select('booking_date').eq('hidden', hidden);
       if (pocketId) q = q.eq('pocket_id', pocketId);
       const { data: row, error } = await q.order('booking_date').limit(1).maybeSingle();
       if (error) throw error;
@@ -69,7 +77,7 @@ export function useRecentTransactions(limit: number, month: Month | null) {
   return useQuery({
     queryKey: ['transactions', 'recent', limit, month],
     queryFn: async () => {
-      let q = getSupabase().from('transactions').select(FEED_SELECT);
+      let q = getSupabase().from('transactions').select(FEED_SELECT).eq('hidden', false);
       if (month) {
         const { from, to } = monthBounds(month);
         q = q.gte('booking_date', from).lte('booking_date', to);

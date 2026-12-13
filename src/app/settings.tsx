@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Text } from 'react-native';
 
@@ -9,7 +10,7 @@ import { getSupabase } from '@/lib/supabase';
 import { makeStyles } from '@/theme/theme';
 import { fontSize, space } from '@/theme/tokens';
 
-/** Reminders and sign out. */
+/** Reminders, hidden transactions and sign out. */
 export default function SettingsScreen() {
   const styles = useStyles();
 
@@ -42,6 +43,12 @@ export default function SettingsScreen() {
       <Card>
         <ReminderSwitch testID="settings-reminders" />
       </Card>
+      <Button
+        testID="settings-hidden"
+        label="Hidden transactions"
+        variant="secondary"
+        onPress={() => router.push('/hidden')}
+      />
       <Button
         testID="settings-sign-out"
         label="Sign out"

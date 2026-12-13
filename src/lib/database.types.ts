@@ -131,6 +131,30 @@ export type Database = {
         };
         Relationships: [];
       };
+      hide_rules: {
+        Row: {
+          created_at: string;
+          id: string;
+          kind: string;
+          match_key: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          kind: string;
+          match_key: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          match_key?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       merchant_rules: {
         Row: {
           created_at: string;
@@ -374,6 +398,7 @@ export type Database = {
           endute_category: string | null;
           endute_transaction_id: string;
           enrichment_confidence: number | null;
+          hidden: boolean;
           id: string;
           is_pending: boolean;
           is_sandbox: boolean;
@@ -405,6 +430,7 @@ export type Database = {
           endute_category?: string | null;
           endute_transaction_id: string;
           enrichment_confidence?: number | null;
+          hidden?: boolean;
           id?: string;
           is_pending?: boolean;
           is_sandbox?: boolean;
@@ -436,6 +462,7 @@ export type Database = {
           endute_category?: string | null;
           endute_transaction_id?: string;
           enrichment_confidence?: number | null;
+          hidden?: boolean;
           id?: string;
           is_pending?: boolean;
           is_sandbox?: boolean;
@@ -537,6 +564,15 @@ export type Database = {
           period_start: string;
         }[];
       };
+      hide_match_count: { Args: { p_transaction_id: string }; Returns: number };
+      hide_transaction: {
+        Args: {
+          p_every_time?: boolean;
+          p_include_past?: boolean;
+          p_transaction_id: string;
+        };
+        Returns: number;
+      };
       merchant_key: {
         Args: {
           p_counterparty: string;
@@ -601,6 +637,10 @@ export type Database = {
       };
       sync_health: { Args: never; Returns: Json };
       trigger_endute_sync: { Args: never; Returns: undefined };
+      unhide_transaction: {
+        Args: { p_all?: boolean; p_transaction_id: string };
+        Returns: number;
+      };
       upsert_endute_transactions: {
         Args: {
           p_account_id: string;

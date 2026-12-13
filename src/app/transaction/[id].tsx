@@ -13,6 +13,12 @@ import { MoveToPocket } from '@/features/pockets/MoveToPocket';
 import { useMerchantMatchCount, useMoveTransaction, usePockets } from '@/features/pockets/queries';
 import { useBuckets } from '@/features/savings/queries';
 import { displayName, kindLabel, sourceLabel, tidy } from '@/features/transactions/model';
+import {
+  useHideMatchCount,
+  useHideTransaction,
+  useUnhideTransaction,
+} from '@/features/transactions/hide';
+import { HidePanel, ShowPanel } from '@/features/transactions/HidePanel';
 import { useTransaction } from '@/features/transactions/queries';
 import { longDate, toPence } from '@/lib/format';
 import { hapticSuccess } from '@/lib/haptics';
@@ -28,12 +34,12 @@ export default function TransactionSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const tx = useTransaction(id);
   const scroll = useRef<ScrollView>(null);
-  const [moving, setMoving] = useState(false);
+  const [mode, setMode] = useState<'detail' | 'move' | 'hide' | 'show'>('detail');
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
     scroll.current?.scrollTo({ y: 0, animated: false });
-  }, [moving]);
+  }, [mode]);
 
   return (
     <ScrollView
@@ -77,21 +83,32 @@ export default function TransactionSheet() {
               {message}
             </Text>
           )}
-          {moving ? (
+          {mode === 'move' ? (
             <Move
               tx={tx.data}
-              onCancel={() => setMoving(false)}
+              onCancel={() => setMode('detail')}
               onMoved={(text) => {
                 setMessage(text);
-                setMoving(false);
+                setMode('detail');
+              }}
+            />
+          ) : mode === 'hide' ? (
+            <Hide tx={tx.data} onCancel={() => setMode('detail')} />
+          ) : mode === 'show' ? (
+            <Show
+              tx={tx.data}
+              onCancel={() => setMode('detail')}
+              onShown={(text) => {
+                setMessage(text);
+                setMode('detail');
               }}
             />
           ) : (
             <Detail
               tx={tx.data}
-              onMove={() => {
+              onAction={(next) => {
                 setMessage(null);
-                setMoving(true);
+                setMode(next);
               }}
             />
           )}
@@ -180,7 +197,73 @@ function Move({
   );
 }
 
-function Detail({ tx, onMove }: { tx: Tx; onMove: () => void }) {
+function Hide({ tx, onCancel }: { tx: Tx; onCancel: () => void }) {
+  const matches = useHideMatchCount(tx.id);
+  const hide = useHideTransaction();
+  // The panel sets its switch once, so wait until the count is known.
+  if (matches.isPending) return <ListSkeleton rows={3} />;
+  return (
+    <HidePanel
+      merchant={tx.merchant_key ? ruleName(tx.merchant_key) : null}
+      pastCount={matches.data ?? 0}
+      // Old moves between accounts are clutter too. Old spending changes past totals, so ask.
+      pastByDefault={tx.kind === 'transfer'}
+      saving={hide.isPending}
+      error={hide.isError ? pocketErrorMessage(hide.error) : null}
+      onCancel={onCancel}
+      onHide={(choice) =>
+        hide.mutate(
+          { id: tx.id, ...choice },
+          {
+            onSuccess: () => {
+              hapticSuccess();
+              router.back();
+            },
+          },
+        )
+      }
+    />
+  );
+}
+
+function Show({
+  tx,
+  onCancel,
+  onShown,
+}: {
+  tx: Tx;
+  onCancel: () => void;
+  onShown: (message: string) => void;
+}) {
+  const show = useUnhideTransaction();
+  return (
+    <ShowPanel
+      merchant={tx.merchant_key ? ruleName(tx.merchant_key) : null}
+      saving={show.isPending}
+      error={show.isError ? pocketErrorMessage(show.error) : null}
+      onCancel={onCancel}
+      onShow={(all) =>
+        show.mutate(
+          { id: tx.id, all },
+          {
+            onSuccess: (n) => {
+              hapticSuccess();
+              onShown(n > 0 ? `Showing again, with ${n} more like it.` : 'Showing again.');
+            },
+          },
+        )
+      }
+    />
+  );
+}
+
+function Detail({
+  tx,
+  onAction,
+}: {
+  tx: Tx;
+  onAction: (action: 'move' | 'hide' | 'show') => void;
+}) {
   const { pocketColor } = useTheme();
   const styles = useStyles();
 
@@ -209,16 +292,25 @@ function Detail({ tx, onMove }: { tx: Tx; onMove: () => void }) {
           testID="transaction-amount"
           accessibilitySuffix={moneyIn ? 'received' : tx.kind === 'spend' ? 'spent' : 'sent'}
         />
+        {tx.hidden && <StatusPill label="Hidden" tone="warning" testID="transaction-hidden" />}
         {tx.is_pending && (
           <StatusPill label="Pending" tone="warning" testID="transaction-pending" />
         )}
       </View>
 
-      <Button
-        label={pocket ? `Move from ${pocket.name}` : 'Move to a pocket'}
-        onPress={onMove}
-        testID="transaction-move"
-      />
+      <View style={styles.actions}>
+        <Button
+          label={pocket ? `Move from ${pocket.name}` : 'Move to a pocket'}
+          onPress={() => onAction('move')}
+          testID="transaction-move"
+        />
+        <Button
+          label={tx.hidden ? 'Show again' : 'Hide'}
+          variant="secondary"
+          onPress={() => onAction(tx.hidden ? 'show' : 'hide')}
+          testID={tx.hidden ? 'transaction-show' : 'transaction-hide'}
+        />
+      </View>
 
       <View style={styles.card}>
         <Field label="Date" value={longDate(tx.booking_date)} />
@@ -291,6 +383,7 @@ const useStyles = makeStyles((colors) => ({
   sheet: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.lg, paddingBottom: space.xxl },
   closeRow: { alignItems: 'flex-end' },
+  actions: { gap: space.sm },
   message: {
     fontSize: fontSize.body,
     color: colors.moneyIn,
