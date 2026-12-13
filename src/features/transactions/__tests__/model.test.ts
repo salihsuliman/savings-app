@@ -24,6 +24,7 @@ function tx(p: Partial<FeedRow>): FeedRow {
     brand_domain: null,
     category_source: 'none',
     hidden: false,
+    display_name: null,
     account: null,
     pocket: null,
     ...p,
@@ -82,6 +83,16 @@ describe('names', () => {
       'Unknown',
     );
   });
+  it('prefers the name the user gave it', () => {
+    expect(
+      displayName({
+        display_name: 'Petrol',
+        merchant_name: 'SHELL',
+        counterparty: null,
+        description: null,
+      }),
+    ).toBe('Petrol');
+  });
   it('tidies shouting bank text but leaves mixed case alone', () => {
     expect(tidy('PRET A MANGER')).toBe('Pret A Manger');
     expect(tidy('  TFL   TRAVEL CH ')).toBe('Tfl Travel Ch');
@@ -110,9 +121,9 @@ describe('search', () => {
     expect(searchPattern(' x ')).toBeNull();
     expect(searchPattern('')).toBeNull();
   });
-  it('searches merchant, description and counterparty', () => {
+  it('searches the user’s names, merchant, description and counterparty', () => {
     expect(searchFilter('pret')).toBe(
-      'merchant_name.ilike.%pret%,description.ilike.%pret%,counterparty.ilike.%pret%',
+      'display_name.ilike.%pret%,merchant_name.ilike.%pret%,description.ilike.%pret%,counterparty.ilike.%pret%',
     );
     expect(searchFilter('*')).toBeNull();
   });

@@ -1,9 +1,8 @@
 import { FlashList } from '@shopify/flash-list';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { Button } from '@/components/Button';
 import { DayHeader } from '@/components/DayHeader';
 import { Money } from '@/components/Money';
 import { TransactionRow } from '@/components/TransactionRow';
@@ -18,7 +17,7 @@ import {
 import { usePocketSummary } from '@/features/home/queries';
 import { type PocketWithSpend, withSpend } from '@/features/pockets/model';
 import { usePockets } from '@/features/pockets/queries';
-import { Rules } from '@/features/pockets/Rules';
+import { Breakdown } from '@/features/pockets/Breakdown';
 import { useRefresh } from '@/features/sync/useSync';
 import { type FeedItem, groupByDay } from '@/features/transactions/model';
 import {
@@ -41,6 +40,7 @@ const openTransaction = (id: string) =>
 /** One pocket: this month's progress, its "every time" merchants, and its transactions. */
 export default function PocketScreen() {
   const styles = useStyles();
+  const { pocketColor } = useTheme();
 
   const { id } = useLocalSearchParams<{ id: string }>();
   const pockets = usePockets();
@@ -63,7 +63,23 @@ export default function PocketScreen() {
 
   return (
     <View style={styles.screen} testID="pocket-screen">
-      <Stack.Screen options={{ title: found?.name ?? 'Pocket' }} />
+      <Stack.Screen
+        options={{
+          title: found?.name ?? 'Pocket',
+          headerRight: () =>
+            found ? (
+              <Pressable
+                onPress={() => router.push({ pathname: '/pocket-form', params: { id: found.id } })}
+                accessibilityRole="button"
+                accessibilityLabel={`Edit ${found.name}`}
+                testID="pocket-edit"
+                hitSlop={8}
+                style={styles.edit}>
+                <Text style={styles.editText}>Edit</Text>
+              </Pressable>
+            ) : null,
+        }}
+      />
       {pockets.isPending ? (
         <ListSkeleton testID="pocket-loading" />
       ) : failed ? (
@@ -110,6 +126,12 @@ export default function PocketScreen() {
               ready={!!summary.data}
               shown={shown}>
               <MonthBar scope={scope} month={shown} first={first} margin={false} />
+              <Breakdown
+                pocketId={found.id}
+                from={monthBounds(month ?? first).from}
+                to={monthBounds(month ?? now).to}
+                color={pocketColor(found.color).fg}
+              />
             </Header>
           }
           ListFooterComponent={
@@ -240,14 +262,6 @@ function Header({
           </>
         )}
       </View>
-      {pocket.description && <Text style={styles.muted}>{pocket.description}</Text>}
-      <Button
-        label="Edit pocket"
-        variant="secondary"
-        testID="pocket-edit"
-        onPress={() => router.push({ pathname: '/pocket-form', params: { id: pocket.id } })}
-      />
-      <Rules pocketId={pocket.id} />
       {children}
     </View>
   );
@@ -262,5 +276,7 @@ const useStyles = makeStyles((colors) => ({
   amount: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: space.sm },
   heroText: { fontSize: fontSize.body, fontWeight: '600' },
   muted: { fontSize: fontSize.body, color: colors.textMuted, lineHeight: 22 },
+  edit: { minWidth: 44, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' },
+  editText: { fontSize: fontSize.body, color: colors.accent, fontWeight: '600' },
   footer: { minHeight: space.xxl, padding: space.lg },
 }));

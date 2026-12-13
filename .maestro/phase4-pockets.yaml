@@ -84,10 +84,6 @@ tags:
       id: 'pocket-hero'
     timeout: 10000
 - takeScreenshot: phase4-pocket-detail
-- scrollUntilVisible:
-    element:
-      id: 'pocket-edit'
-    direction: DOWN
 - tapOn:
     id: 'pocket-edit'
 - scrollUntilVisible:

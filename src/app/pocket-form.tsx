@@ -15,6 +15,7 @@ import {
   validateForm,
 } from '@/features/pockets/model';
 import { ArchiveButton } from '@/features/pockets/ArchiveButton';
+import { Rules } from '@/features/pockets/Rules';
 import { usePockets, useSavePocket } from '@/features/pockets/queries';
 import { hapticSuccess } from '@/lib/haptics';
 
@@ -109,6 +110,8 @@ function Form({ pocket, all }: { pocket: Pocket | null; all: Pocket[] }) {
           multiline
         />
       </Field>
+
+      {pocket && <Rules pocketId={pocket.id} />}
 
       <SwitchRow
         label="Count as spent"

@@ -86,10 +86,6 @@ tags:
     direction: DOWN
     visibilityPercentage: 50
 - takeScreenshot: phase6-bucket
-- scrollUntilVisible:
-    element:
-      id: 'bucket-edit'
-    direction: DOWN
 - tapOn:
     id: 'bucket-edit'
 - scrollUntilVisible:

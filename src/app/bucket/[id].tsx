@@ -7,7 +7,6 @@ import { Money } from '@/components/Money';
 import { TransactionRow } from '@/components/TransactionRow';
 import { Card, ErrorState, ListSkeleton, ProgressBar, StatusPill } from '@/components/ui';
 import { bankName } from '@/features/accounts/banks';
-import { Rules } from '@/features/pockets/Rules';
 import {
   bucketErrorMessage,
   type BucketWithProgress,
@@ -54,7 +53,23 @@ export default function BucketScreen() {
           colors={[colors.accent]}
         />
       }>
-      <Stack.Screen options={{ title: bucket?.name ?? 'Savings' }} />
+      <Stack.Screen
+        options={{
+          title: bucket?.name ?? 'Savings',
+          headerRight: () =>
+            bucket ? (
+              <Pressable
+                onPress={() => router.push({ pathname: '/bucket-form', params: { id: bucket.id } })}
+                accessibilityRole="button"
+                accessibilityLabel={`Edit ${bucket.name}`}
+                testID="bucket-edit"
+                hitSlop={8}
+                style={styles.edit}>
+                <Text style={styles.editText}>Edit</Text>
+              </Pressable>
+            ) : null,
+        }}
+      />
       {buckets.isPending || summary.isPending ? (
         <ListSkeleton testID="bucket-loading" />
       ) : buckets.isError || summary.isError ? (
@@ -145,15 +160,8 @@ function Detail({ bucket }: { bucket: BucketWithProgress }) {
           </View>
         )
       )}
-      <Button
-        label="Edit bucket"
-        variant="secondary"
-        testID="bucket-edit"
-        onPress={() => router.push({ pathname: '/bucket-form', params: { id: bucket.id } })}
-      />
       {!bucket.linked_account_id && (
         <>
-          <Rules pocketId={bucket.id} />
           <Activity bucketId={bucket.id} />
         </>
       )}
@@ -298,6 +306,8 @@ function Moved({ feed }: { feed: ReturnType<typeof useTransactionFeed> }) {
 const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.lg, gap: space.lg, paddingBottom: space.xxl },
+  edit: { minWidth: 44, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' },
+  editText: { fontSize: fontSize.body, color: colors.accent, fontWeight: '600' },
   hero: { borderRadius: radius.tile, padding: space.xl, gap: space.sm },
   emoji: { fontSize: 36 },
   heroText: { fontSize: fontSize.body, fontWeight: '600' },

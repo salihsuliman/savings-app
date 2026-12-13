@@ -417,3 +417,15 @@ Salih asked to hide transactions such as card repayments, and future ones like t
 - Matching uses the same name and kind as pocket rules. On real data, the 82 transfers have 9 names and no changing reference numbers, so "every time" should hold.
 
 Checked: database 126/126, Jest 168/168, device flow `hide`. The `choices` flow failed afterwards because an earlier run had left a card hidden in the local test data.
+
+## Splash screen, renaming, pocket breakdown (13 Dec 2026)
+
+Requested by Salih. Migration `20261213120000_names_and_breakdown.sql` (pushed).
+
+- **Splash screen:** the icon and the name "Kitty" on the app's own background (light #F7F7FA, dark #0E0F13), so it fades straight into the app. It stays up until Kitty has its saved copy (3 seconds at most), so there's no spinner in between. The config is in `app.json` (still uncommitted) and needs a native rebuild.
+- **Rename:** any transaction can get its own name, every time or just this one, and renaming the past ones starts on. Search finds the new names, and the bank's name still shows on the transaction. "Use the bank's name" undoes it. Rules are written only through `rename_transaction()`.
+- **Breakdown:** each pocket shows its spending grouped by name for the chosen month, biggest first, with a bar for each. User names group together, so several petrol stations renamed "Petrol" make one line. Hidden transactions are left out.
+- **Pocket and bucket screens:** "Goes here every time" and the description moved to the edit screens, opened from an Edit button in the header.
+- Fixed: with the keyboard open, the first tap on a button in the transaction sheet only closed the keyboard.
+
+Checked: database 143/143, Jest 173/173, device flows on iPhone SE (all ten) and 16 Pro Max (`names`).

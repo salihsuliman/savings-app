@@ -12,7 +12,15 @@ import { movedMessage, pocketErrorMessage, ruleName } from '@/features/pockets/m
 import { MoveToPocket } from '@/features/pockets/MoveToPocket';
 import { useMerchantMatchCount, useMoveTransaction, usePockets } from '@/features/pockets/queries';
 import { useBuckets } from '@/features/savings/queries';
-import { displayName, kindLabel, sourceLabel, tidy } from '@/features/transactions/model';
+import { RenamePanel } from '@/features/transactions/RenamePanel';
+import { useRenameMatchCount, useRenameTransaction } from '@/features/transactions/rename';
+import {
+  bankDisplayName,
+  displayName,
+  kindLabel,
+  sourceLabel,
+  tidy,
+} from '@/features/transactions/model';
 import {
   useHideMatchCount,
   useHideTransaction,
@@ -34,7 +42,7 @@ export default function TransactionSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const tx = useTransaction(id);
   const scroll = useRef<ScrollView>(null);
-  const [mode, setMode] = useState<'detail' | 'move' | 'hide' | 'show'>('detail');
+  const [mode, setMode] = useState<'detail' | 'move' | 'rename' | 'hide' | 'show'>('detail');
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -47,6 +55,8 @@ export default function TransactionSheet() {
       style={styles.sheet}
       contentContainerStyle={styles.content}
       testID="transaction-sheet"
+      // So the first tap on Save saves, rather than only closing the keyboard.
+      keyboardShouldPersistTaps="handled"
       accessibilityViewIsModal>
       <View style={styles.closeRow}>
         <Pressable
@@ -88,6 +98,15 @@ export default function TransactionSheet() {
               tx={tx.data}
               onCancel={() => setMode('detail')}
               onMoved={(text) => {
+                setMessage(text);
+                setMode('detail');
+              }}
+            />
+          ) : mode === 'rename' ? (
+            <Rename
+              tx={tx.data}
+              onCancel={() => setMode('detail')}
+              onRenamed={(text) => {
                 setMessage(text);
                 setMode('detail');
               }}
@@ -226,6 +245,43 @@ function Hide({ tx, onCancel }: { tx: Tx; onCancel: () => void }) {
   );
 }
 
+function Rename({
+  tx,
+  onCancel,
+  onRenamed,
+}: {
+  tx: Tx;
+  onCancel: () => void;
+  onRenamed: (message: string) => void;
+}) {
+  const matches = useRenameMatchCount(tx.id);
+  const rename = useRenameTransaction();
+  if (matches.isPending) return <ListSkeleton rows={3} />;
+  return (
+    <RenamePanel
+      current={displayName(tx)}
+      bankName={tx.display_name ? bankDisplayName(tx) : null}
+      merchant={tx.merchant_key ? ruleName(tx.merchant_key) : null}
+      pastCount={matches.data ?? 0}
+      saving={rename.isPending}
+      error={rename.isError ? 'Couldn’t save that. Check your connection and try again.' : null}
+      onCancel={onCancel}
+      onSave={(choice) =>
+        rename.mutate(
+          { id: tx.id, ...choice },
+          {
+            onSuccess: (n) => {
+              hapticSuccess();
+              const what = choice.name ? `Renamed to ${choice.name}.` : 'Back to the bank’s name.';
+              onRenamed(n > 0 ? `${what} ${n} more changed too.` : what);
+            },
+          },
+        )
+      }
+    />
+  );
+}
+
 function Show({
   tx,
   onCancel,
@@ -262,7 +318,7 @@ function Detail({
   onAction,
 }: {
   tx: Tx;
-  onAction: (action: 'move' | 'hide' | 'show') => void;
+  onAction: (action: 'move' | 'rename' | 'hide' | 'show') => void;
 }) {
   const { pocketColor } = useTheme();
   const styles = useStyles();
@@ -305,6 +361,12 @@ function Detail({
           testID="transaction-move"
         />
         <Button
+          label="Rename"
+          variant="secondary"
+          onPress={() => onAction('rename')}
+          testID="transaction-rename"
+        />
+        <Button
           label={tx.hidden ? 'Show again' : 'Hide'}
           variant="secondary"
           onPress={() => onAction(tx.hidden ? 'show' : 'hide')}
@@ -342,6 +404,7 @@ function Detail({
           )}
         </Field>
         {pocket && <Field label="Sorted" value={sourceLabel[tx.category_source]} />}
+        {tx.display_name && <Field label="Bank’s name" value={bankDisplayName(tx)} />}
         {raw && raw !== name && <Field label="Bank description" value={raw} />}
         {tx.counterparty && tidy(tx.counterparty) !== name && (
           <Field label="Paid to / from" value={tidy(tx.counterparty)} />

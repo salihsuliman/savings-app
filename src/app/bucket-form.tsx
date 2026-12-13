@@ -10,6 +10,7 @@ import { ErrorState, ListSkeleton } from '@/components/ui';
 import { bankName } from '@/features/accounts/banks';
 import { NAME_MAX } from '@/features/pockets/model';
 import { ArchiveButton } from '@/features/pockets/ArchiveButton';
+import { Rules } from '@/features/pockets/Rules';
 import {
   type Bucket,
   bucketErrorMessage,
@@ -130,6 +131,8 @@ function Form({ bucket, all }: { bucket: Bucket | null; all: Bucket[] }) {
       <Field label="Colour">
         <ColorPicker value={form.color} onChange={(color) => set({ color })} />
       </Field>
+
+      {bucket && <Rules pocketId={bucket.id} />}
 
       {save.isError && (
         <FormError testID="bucket-save-error">{bucketErrorMessage(save.error)}</FormError>

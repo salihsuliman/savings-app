@@ -41,6 +41,8 @@ jest.mock('@/features/pockets/queries', () => ({
   usePockets: () => ({ isPending: false, isError: false, data: [mockPocket] }),
   useSavePocket: () => ({ isPending: false, isError: false, mutate: mockSave }),
   useArchivePocket: () => ({ isPending: false, isError: false, mutate: jest.fn() }),
+  usePocketRules: () => ({ data: [{ id: 'r1', match_key: 'tesco', kind: 'spend' }] }),
+  useDeleteRule: () => ({ isPending: false, isError: false, mutate: jest.fn() }),
 }));
 jest.mock('@/features/savings/queries', () => ({
   useBuckets: () => ({ isPending: false, isError: false, data: [mockBucket] }),
@@ -68,6 +70,8 @@ it('opens a new pocket, and saves it', async () => {
 it('opens an existing pocket, with archive', async () => {
   open({ id: 'p1' });
   await render(<PocketForm />);
+  // What goes here every time lives in the pocket's settings now.
+  expect(screen.getByText('Tesco')).toBeTruthy();
   expect(screen.getByTestId('pocket-name').props.value).toBe('Food');
   expect(screen.getByTestId('pocket-archive')).toBeTruthy();
 });

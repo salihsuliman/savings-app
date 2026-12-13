@@ -301,6 +301,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      rename_rules: {
+        Row: {
+          created_at: string;
+          id: string;
+          kind: string;
+          match_key: string;
+          name: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          kind: string;
+          match_key: string;
+          name: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          match_key?: string;
+          name?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       savings_entries: {
         Row: {
           amount: number;
@@ -395,6 +422,7 @@ export type Database = {
           created_at: string;
           currency: string;
           description: string | null;
+          display_name: string | null;
           endute_category: string | null;
           endute_transaction_id: string;
           enrichment_confidence: number | null;
@@ -427,6 +455,7 @@ export type Database = {
           created_at?: string;
           currency?: string;
           description?: string | null;
+          display_name?: string | null;
           endute_category?: string | null;
           endute_transaction_id: string;
           enrichment_confidence?: number | null;
@@ -459,6 +488,7 @@ export type Database = {
           created_at?: string;
           currency?: string;
           description?: string | null;
+          display_name?: string | null;
           endute_category?: string | null;
           endute_transaction_id?: string;
           enrichment_confidence?: number | null;
@@ -601,6 +631,14 @@ export type Database = {
           period_start: string;
         }[];
       };
+      pocket_breakdown: {
+        Args: { p_from: string; p_pocket_id: string; p_to: string };
+        Returns: {
+          name: string;
+          spent: number;
+          transactions: number;
+        }[];
+      };
       pocket_period_summary: {
         Args: { period_end: string; period_start: string };
         Returns: {
@@ -617,6 +655,19 @@ export type Database = {
           spent: number;
           transaction_count: number;
         }[];
+      };
+      rename_match_count: {
+        Args: { p_transaction_id: string };
+        Returns: number;
+      };
+      rename_transaction: {
+        Args: {
+          p_every_time?: boolean;
+          p_include_past?: boolean;
+          p_name: string;
+          p_transaction_id: string;
+        };
+        Returns: number;
       };
       reorder_pockets: { Args: { p_ids: string[] }; Returns: undefined };
       savings_summary: {

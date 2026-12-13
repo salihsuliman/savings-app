@@ -6,7 +6,7 @@ export type CategorySource = 'ai' | 'rule' | 'manual' | 'none';
 
 /** Columns selected for every transaction list. Keep in sync with FeedRow below. */
 export const FEED_SELECT =
-  'id, booking_date, amount, currency, kind, is_pending, merchant_name, description, counterparty, brand_domain, category_source, hidden, account:accounts(id, name, institution, kind), pocket:pockets(id, name, emoji, color, kind, in_total)';
+  'id, booking_date, amount, currency, kind, is_pending, merchant_name, description, counterparty, brand_domain, category_source, hidden, display_name, account:accounts(id, name, institution, kind), pocket:pockets(id, name, emoji, color, kind, in_total)';
 
 export type FeedRow = {
   id: string;
@@ -22,6 +22,8 @@ export type FeedRow = {
   category_source: CategorySource;
   /** Left out of every list and total. */
   hidden: boolean;
+  /** The user's own name for it. */
+  display_name: string | null;
   account: { id: string; name: string; institution: string; kind: string } | null;
   pocket: {
     id: string;
@@ -33,10 +35,20 @@ export type FeedRow = {
   } | null;
 };
 
-/** The name to show: Endute's cleaned merchant name, then counterparty, then the raw text. */
-export function displayName(t: Pick<FeedRow, 'merchant_name' | 'counterparty' | 'description'>) {
-  const name = t.merchant_name ?? t.counterparty ?? t.description ?? 'Unknown';
-  return tidy(name);
+/** The name to show: the user's own, else Endute's cleaned merchant name, counterparty, raw text. */
+export function displayName(
+  t: Pick<FeedRow, 'merchant_name' | 'counterparty' | 'description'> & {
+    display_name?: string | null;
+  },
+) {
+  return t.display_name ?? bankDisplayName(t);
+}
+
+/** The bank's name for it, whatever the user calls it. */
+export function bankDisplayName(
+  t: Pick<FeedRow, 'merchant_name' | 'counterparty' | 'description'>,
+) {
+  return tidy(t.merchant_name ?? t.counterparty ?? t.description ?? 'Unknown');
 }
 
 /** Bank descriptions are often SHOUTING; make them readable without touching mixed case. */
@@ -127,5 +139,7 @@ export function searchPattern(input: string): string | null {
 export function searchFilter(input: string): string | null {
   const p = searchPattern(input);
   if (!p) return null;
-  return ['merchant_name', 'description', 'counterparty'].map((c) => `${c}.ilike.${p}`).join(',');
+  return ['display_name', 'merchant_name', 'description', 'counterparty']
+    .map((c) => `${c}.ilike.${p}`)
+    .join(',');
 }

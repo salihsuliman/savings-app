@@ -69,6 +69,7 @@ function tx(p: Partial<FeedRow>): FeedRow {
     brand_domain: null,
     category_source: 'ai',
     hidden: false,
+    display_name: null,
     account: { id: 'a1', name: 'Current', institution: 'Lloyds Personal', kind: 'current' },
     pocket: {
       id: 'p1',

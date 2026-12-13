@@ -1,0 +1,63 @@
+# Rename a transaction every time, then see its pocket's breakdown.
+appId: ${APP_ID}
+tags:
+  - names
+---
+- runFlow: _start.yaml
+- tapOn:
+    id: 'tab-transactions'
+- tapOn:
+    id: 'transactions-search'
+- inputText: 'tfl'
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: 'tx-row-.*'
+    timeout: 15000
+- tapOn:
+    id: 'tx-row-.*'
+    index: 0
+- scrollUntilVisible:
+    element:
+      id: 'transaction-rename'
+    direction: DOWN
+- tapOn:
+    id: 'transaction-rename'
+- eraseText: 30
+- inputText: 'Commute'
+- takeScreenshot: names-rename
+- scrollUntilVisible:
+    element:
+      id: 'rename-save'
+    direction: DOWN
+- tapOn:
+    id: 'rename-save'
+- extendedWaitUntil:
+    visible: 'Renamed to Commute.*'
+    timeout: 10000
+- takeScreenshot: names-renamed
+- tapOn:
+    id: 'transaction-close'
+- tapOn:
+    id: 'transactions-search'
+- eraseText: 10
+- inputText: 'commute'
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: 'Commute'
+    timeout: 10000
+- tapOn:
+    id: 'tab-pockets'
+- tapOn: 'Food.*'
+- extendedWaitUntil:
+    visible:
+      id: 'pocket-breakdown'
+    timeout: 10000
+- takeScreenshot: names-breakdown
+- tapOn:
+    id: 'pocket-edit'
+- scrollUntilVisible:
+    element:
+      id: 'pocket-rules'
+    direction: DOWN
+- takeScreenshot: names-pocket-settings
