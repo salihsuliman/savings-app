@@ -28,6 +28,12 @@ tags:
       - tapOn:
           id: 'transactions-clear'
 - eraseText: 20
+# At very large text the first row can sit under the tab bar: bring it to the middle.
+- scrollUntilVisible:
+    element:
+      id: 'tx-row-.*'
+    direction: DOWN
+    centerElement: true
 - tapOn:
     id: 'tx-row-.*'
     index: 0

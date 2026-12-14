@@ -10,6 +10,8 @@ tags:
       id: 'month-previous'
     direction: DOWN
     centerElement: true
+    # Home is long at the largest text size.
+    timeout: 60000
 - copyTextFrom:
     id: 'month-label'
 - evalScript: ${output.now = maestro.copiedText}

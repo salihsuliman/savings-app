@@ -31,7 +31,7 @@ import { useTransaction } from '@/features/transactions/queries';
 import { longDate, toPence } from '@/lib/format';
 import { hapticSuccess } from '@/lib/haptics';
 import { makeStyles, useTheme } from '@/theme/theme';
-import { fontSize, maxFontScale, minTap, radius, space } from '@/theme/tokens';
+import { font, fontSize, layout, maxFontScale, minTap, radius, space } from '@/theme/tokens';
 import { Icon } from '@/components/Icon';
 
 /** Transaction sheet: everything about one transaction, and moving it to another pocket. */
@@ -343,7 +343,7 @@ function Detail({
         <Money
           pence={pence}
           currency={tx.currency}
-          size="heading"
+          size="display"
           signMode={moneyIn ? 'always' : 'never'}
           testID="transaction-amount"
           accessibilitySuffix={moneyIn ? 'received' : tx.kind === 'spend' ? 'spent' : 'sent'}
@@ -360,18 +360,24 @@ function Detail({
           onPress={() => onAction('move')}
           testID="transaction-move"
         />
-        <Button
-          label="Rename"
-          variant="secondary"
-          onPress={() => onAction('rename')}
-          testID="transaction-rename"
-        />
-        <Button
-          label={tx.hidden ? 'Show again' : 'Hide'}
-          variant="secondary"
-          onPress={() => onAction(tx.hidden ? 'show' : 'hide')}
-          testID={tx.hidden ? 'transaction-show' : 'transaction-hide'}
-        />
+        <View style={styles.pair}>
+          <View style={styles.half}>
+            <Button
+              label="Rename"
+              variant="secondary"
+              onPress={() => onAction('rename')}
+              testID="transaction-rename"
+            />
+          </View>
+          <View style={styles.half}>
+            <Button
+              label={tx.hidden ? 'Show again' : 'Hide'}
+              variant="secondary"
+              onPress={() => onAction(tx.hidden ? 'show' : 'hide')}
+              testID={tx.hidden ? 'transaction-show' : 'transaction-hide'}
+            />
+          </View>
+        </View>
       </View>
 
       <View style={styles.card}>
@@ -444,10 +450,13 @@ function Field({
 
 const useStyles = makeStyles((colors) => ({
   sheet: { flex: 1, backgroundColor: colors.background },
-  content: { padding: space.lg, paddingBottom: space.xxl },
+  content: { paddingHorizontal: layout.gutter, paddingTop: space.lg, paddingBottom: space.xxl },
   closeRow: { alignItems: 'flex-end' },
   actions: { gap: space.sm },
+  pair: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  half: { flexGrow: 1, flexBasis: 140 },
   message: {
+    fontFamily: font.regular,
     fontSize: fontSize.body,
     color: colors.moneyIn,
     backgroundColor: colors.successSoft,
@@ -465,13 +474,24 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surfaceMuted,
   },
   detail: { gap: space.xl },
-  hero: { alignItems: 'center', gap: space.sm },
-  name: { fontSize: fontSize.title, fontWeight: '700', color: colors.text, textAlign: 'center' },
-  card: { backgroundColor: colors.surface, borderRadius: radius.card, paddingHorizontal: space.lg },
+  hero: { alignItems: 'center', gap: space.sm, paddingVertical: space.md },
+  name: {
+    fontFamily: font.display,
+    fontSize: fontSize.title,
+    letterSpacing: -0.3,
+    color: colors.text,
+    textAlign: 'center',
+  },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.card,
+    paddingHorizontal: space.lg,
+    boxShadow: colors.cardShadow,
+  },
   field: { paddingVertical: space.md, gap: space.xs },
   fieldDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  label: { fontSize: fontSize.caption, color: colors.textMuted, fontWeight: '600' },
-  value: { fontSize: fontSize.body, color: colors.text, flexShrink: 1 },
+  label: { fontFamily: font.medium, fontSize: fontSize.caption, color: colors.textMuted },
+  value: { fontFamily: font.regular, fontSize: fontSize.body, color: colors.text, flexShrink: 1 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   chip: {
     alignSelf: 'flex-start',
@@ -479,5 +499,5 @@ const useStyles = makeStyles((colors) => ({
     paddingHorizontal: space.md,
     paddingVertical: space.xs,
   },
-  chipText: { fontSize: fontSize.body, fontWeight: '600' },
+  chipText: { fontFamily: font.medium, fontSize: fontSize.body },
 }));

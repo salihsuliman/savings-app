@@ -1,8 +1,8 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { makeStyles } from '@/theme/theme';
-import { fontSize, maxFontScale, radius, space } from '@/theme/tokens';
+import { font, fontSize, maxFontScale, radius, space } from '@/theme/tokens';
 
 type Props = { missing: { key: string; reason: string }[] };
 
@@ -37,16 +37,20 @@ export function SetupScreen({ missing }: Props) {
 const useStyles = makeStyles((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.xl, gap: space.lg },
-  title: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
-  body: { fontSize: fontSize.body, color: colors.textMuted, lineHeight: 22 },
+  title: { fontFamily: font.display, fontSize: fontSize.heading, color: colors.text },
+  body: {
+    fontFamily: font.regular,
+    fontSize: fontSize.body,
+    color: colors.textMuted,
+    lineHeight: 22,
+  },
   row: {
     backgroundColor: colors.surface,
-    borderRadius: radius.row,
+    borderRadius: radius.card,
     padding: space.lg,
     gap: space.xs,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    boxShadow: colors.cardShadow,
   },
-  key: { fontSize: fontSize.body, fontWeight: '600', color: colors.text },
-  reason: { fontSize: fontSize.caption, color: colors.overBudget },
+  key: { fontFamily: font.semibold, fontSize: fontSize.body, color: colors.text },
+  reason: { fontFamily: font.regular, fontSize: fontSize.caption, color: colors.overBudget },
 }));

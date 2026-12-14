@@ -6,8 +6,8 @@ import { Card, ProgressBar } from '@/components/ui';
 import { tidy } from '@/features/transactions/model';
 import { formatMoney, moneyLabel, toPence } from '@/lib/format';
 import { getSupabase } from '@/lib/supabase';
-import { makeStyles, useTheme } from '@/theme/theme';
-import { fontSize, minTap, space } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, fontSize, minTap, space } from '@/theme/tokens';
 
 const SHOWN = 5;
 
@@ -42,7 +42,7 @@ export function Breakdown({
   /** The pocket's own colour for the bars. */
   color: string;
 }) {
-  const { colors } = useTheme();
+
   const styles = useStyles();
   const [all, setAll] = useState(false);
   const lines = usePocketBreakdown(pocketId, from, to).data ?? [];
@@ -77,7 +77,6 @@ export function Breakdown({
               value={biggest ? pence / biggest : 0}
               label={name}
               color={color}
-              trackColor={colors.surfaceMuted}
             />
           </View>
         );
@@ -96,19 +95,24 @@ export function Breakdown({
 }
 
 const useStyles = makeStyles((colors) => ({
-  card: { gap: space.md },
-  title: { fontSize: fontSize.body, fontWeight: '700', color: colors.text },
-  line: { gap: space.xs },
+  card: { gap: space.lg, padding: space.xl },
+  title: {
+    fontFamily: font.display,
+    fontSize: fontSize.title,
+    letterSpacing: -0.3,
+    color: colors.text,
+  },
+  line: { gap: space.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: space.sm },
   text: { flex: 1, minWidth: 120 },
-  name: { fontSize: fontSize.body, color: colors.text, fontWeight: '500' },
-  count: { fontSize: fontSize.caption, color: colors.textMuted },
+  name: { fontFamily: font.medium, fontSize: fontSize.body, color: colors.text },
+  count: { fontFamily: font.regular, fontSize: fontSize.caption, color: colors.textMuted },
   amount: {
+    fontFamily: font.displayMedium,
     fontSize: fontSize.body,
-    fontWeight: '600',
     color: colors.text,
     fontVariant: ['tabular-nums'],
   },
   more: { minHeight: minTap, justifyContent: 'center' },
-  moreText: { fontSize: fontSize.body, color: colors.accent, fontWeight: '600' },
+  moreText: { fontFamily: font.medium, fontSize: fontSize.body, color: colors.accent },
 }));

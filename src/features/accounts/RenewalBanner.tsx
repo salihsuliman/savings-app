@@ -2,7 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { useRefresh } from '@/features/sync/useSync';
 import { makeStyles, useTheme } from '@/theme/theme';
-import { fontSize, minTap, radius, space } from '@/theme/tokens';
+import { font, fontSize, minTap, radius, space } from '@/theme/tokens';
 
 import { openEndute } from './endute';
 import { useConnections } from './queries';
@@ -52,5 +52,5 @@ const useStyles = makeStyles((colors) => ({
     borderRadius: radius.row,
     backgroundColor: colors.warningSoft,
   },
-  text: { flex: 1, fontSize: fontSize.body, fontWeight: '600', color: colors.warning },
+  text: { fontFamily: font.semibold, flex: 1, fontSize: fontSize.body, color: colors.warning },
 }));

@@ -429,3 +429,17 @@ Requested by Salih. Migration `20261213120000_names_and_breakdown.sql` (pushed).
 - Fixed: with the keyboard open, the first tap on a button in the transaction sheet only closed the keyboard.
 
 Checked: database 143/143, Jest 173/173, device flows on iPhone SE (all ten) and 16 Pro Max (`names`).
+
+## A calmer look, an animated splash, and search everywhere (13–14 Dec 2026)
+
+Salih asked for the whole app to look agency-made without changing what it does ("Calm & premium"), an animated splash ("Coin drops in"), bank cards that match their logos, and search on every list of transactions. No database changes.
+
+- **Type and colour:** Inter for text and Inter Tight for numbers and headings (`@expo-google-fonts`, loaded while the splash is up). Quieter neutrals (light #F5F5F7, dark #0A0A0C), the same indigo, soft shadows instead of borders, 22-point corners, a 20-point gutter. Contrast tests still hold every pair to 4.5:1.
+- **Components:** cards, buttons (pills), section headings, progress bars that spring, press feedback (`Tappable`), outline tab icons, white pocket tiles with an emoji badge and a thin bar, a quieter transaction row. Every animation is skipped with Reduce Motion. All testIDs and accessibility labels are unchanged.
+- **Bank cards:** each card is the colour of its own logo's background, with text in whichever of dark or white reads better. The logo files carried a Display P3 colour profile, so iOS drew them in a different green than the card; they're now plain sRGB, and the card colours were sampled from them (Lloyds #12B779, Monzo #FF4F42, Amex #006CB8, HSBC white).
+- **Animated splash:** the native splash is now its first frame (the pot with empty bars, no coin, no name). `AnimatedSplash` draws the same frame on top and, once Kitty is ready, drops the coin in, fills the bars, fades in "Kitty" and fades into the app, about 1.4 seconds. Reduce Motion gives a short fade. It owns hiding the native splash, so it never shows a missing layer.
+- **Search everywhere:** Home's Recent, each pocket, each savings bucket, Transactions and Hidden have the same search field (`features/transactions/Search.tsx`). A search looks through every month; a pocket's hero stays on the chosen month and its breakdown steps aside while searching. Home shows the best eight matches and "See all results" carries the search to Transactions.
+- **Very large text:** the search field and filter chips stop growing at 1.6×, and big amounts and pocket tile labels at 1.8×, as iOS does with its own search bars and large titles. Rows and body text still scale fully.
+- **Tests:** new flows `tour` (screenshots of every screen) and `search`. iOS only for now: no Android runs.
+
+Checked: Jest 173/173, database 143/143, edge functions 43, typecheck and lint clean. Device flows (all 12, including `search`): iPhone 16 Pro Max light and dark, and iPhone SE, all pass. iPhone SE at the largest accessibility text size: 6 of 12 fail, all at tapping a transaction or reading results. On that screen the fixed search field, month bar and filters leave the list almost no room, so the first row sits under the tab bar. That needs a layout change (letting those controls scroll away at very large sizes), not just a test change. Splash recorded on the simulator in light and dark. Installed on the iPhone 16 (Release, real project).

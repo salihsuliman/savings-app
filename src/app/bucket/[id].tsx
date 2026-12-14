@@ -22,12 +22,13 @@ import {
 } from '@/features/savings/queries';
 import { monthFilter, useForgetMonth, useShownMonth } from '@/features/transactions/month';
 import { EarlierButton, MonthBar } from '@/features/transactions/MonthBar';
+import { SearchField, useSearch } from '@/features/transactions/Search';
 import { useFirstMonth, useTransactionFeed } from '@/features/transactions/queries';
 import { monthLabel, monthOf } from '@/lib/month';
 import { useRefresh } from '@/features/sync/useSync';
 import { dayLabel, formatMoney, moneyLabel, toPence } from '@/lib/format';
 import { makeStyles, useTheme } from '@/theme/theme';
-import { fontSize, minTap, radius, space } from '@/theme/tokens';
+import { font, fontSize, minTap, radius, space } from '@/theme/tokens';
 import { Icon } from '@/components/Icon';
 
 /** One savings bucket: progress, when it should be done, and the money logged in it. */
@@ -45,6 +46,9 @@ export default function BucketScreen() {
       style={styles.screen}
       contentContainerStyle={styles.content}
       testID="bucket-screen"
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      automaticallyAdjustKeyboardInsets
       refreshControl={
         <RefreshControl
           refreshing={refresh.refreshing}
@@ -181,11 +185,20 @@ function Activity({ bucketId }: { bucketId: string }) {
   // Newest first, so the last is the oldest.
   const firstLogged = entries.data?.at(-1)?.entry_date.slice(0, 7) ?? null;
   const first = [firstMoved, firstLogged, now].filter((m) => m !== null).sort()[0];
-  const { month, earlier } = monthFilter(shown, first);
-  const feed = useTransactionFeed({ search: '', accountId: null, pocketId: bucketId, month });
+  // A search looks through every month, and only at transactions: hand-logged entries have no name.
+  const search = useSearch();
+  const { month, earlier } = monthFilter(search.searching ? 'all' : shown, first);
+  const feed = useTransactionFeed({
+    search: search.query,
+    accountId: null,
+    pocketId: bucketId,
+    month,
+  });
 
   const any = firstMoved !== null || firstLogged !== null || !!feed.data?.pages[0]?.length;
-  const logged = (entries.data ?? []).filter((e) => !month || e.entry_date.startsWith(month));
+  const logged = search.searching
+    ? []
+    : (entries.data ?? []).filter((e) => !month || e.entry_date.startsWith(month));
   const moved = feed.data?.pages.flat() ?? [];
   const settled = !entries.isPending && !feed.isPending;
 
@@ -200,7 +213,7 @@ function Activity({ bucketId }: { bucketId: string }) {
         testID="bucket-entries-error"
       />
     );
-  if (!any && settled)
+  if (!any && settled && !search.text)
     return (
       <Text style={styles.muted} testID="bucket-entries-empty">
         Nothing in here yet. This is a tracker: it doesn’t move any money between your accounts.
@@ -208,9 +221,25 @@ function Activity({ bucketId }: { bucketId: string }) {
     );
   return (
     <>
-      <MonthBar scope={scope} month={shown} first={first} margin={false} />
+      <SearchField
+        value={search.text}
+        onChangeText={search.setText}
+        label="Search this bucket's transactions"
+        testID="bucket-search"
+      />
+      <MonthBar
+        scope={scope}
+        month={shown}
+        first={first}
+        searching={search.searching}
+        margin={false}
+      />
       {!settled ? (
         <ListSkeleton rows={3} />
+      ) : search.searching && moved.length === 0 ? (
+        <Text style={styles.muted} testID="bucket-no-results">
+          No matching transactions.
+        </Text>
       ) : logged.length === 0 && moved.length === 0 ? (
         <Text style={styles.muted} testID="bucket-month-empty">
           Nothing in {month ? monthLabel(month) : 'here'}.
@@ -221,7 +250,7 @@ function Activity({ bucketId }: { bucketId: string }) {
           {moved.length > 0 && <Moved feed={feed} />}
         </>
       )}
-      {earlier && settled && <EarlierButton scope={scope} earlier={earlier} />}
+      {earlier && settled && !search.searching && <EarlierButton scope={scope} earlier={earlier} />}
     </>
   );
 }
@@ -307,13 +336,18 @@ const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.lg, gap: space.lg, paddingBottom: space.xxl },
   edit: { minWidth: 44, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' },
-  editText: { fontSize: fontSize.body, color: colors.accent, fontWeight: '600' },
+  editText: { fontFamily: font.semibold, fontSize: fontSize.body, color: colors.accent },
   hero: { borderRadius: radius.tile, padding: space.xl, gap: space.sm },
-  emoji: { fontSize: 36 },
-  heroText: { fontSize: fontSize.body, fontWeight: '600' },
+  emoji: { fontFamily: font.regular, fontSize: 36 },
+  heroText: { fontFamily: font.semibold, fontSize: fontSize.body },
   linked: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  body: { flex: 1, fontSize: fontSize.body, color: colors.text },
-  muted: { fontSize: fontSize.body, color: colors.textMuted, lineHeight: 22 },
+  body: { fontFamily: font.regular, flex: 1, fontSize: fontSize.body, color: colors.text },
+  muted: {
+    fontFamily: font.regular,
+    fontSize: fontSize.body,
+    color: colors.textMuted,
+    lineHeight: 22,
+  },
   buttons: { gap: space.sm },
   entries: { paddingVertical: space.xs },
   entry: {
@@ -324,7 +358,7 @@ const useStyles = makeStyles((colors) => ({
     minHeight: minTap + 8,
   },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  entryDay: { flexGrow: 1, fontSize: fontSize.body, color: colors.text },
+  entryDay: { fontFamily: font.regular, flexGrow: 1, fontSize: fontSize.body, color: colors.text },
   entryDelete: {
     minWidth: minTap,
     minHeight: minTap,
@@ -332,7 +366,7 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: 'center',
   },
   moved: { gap: space.sm },
-  movedTitle: { fontSize: fontSize.title, fontWeight: '700', color: colors.text },
+  movedTitle: { fontFamily: font.display, fontSize: fontSize.title, color: colors.text },
   movedList: { borderRadius: radius.card, overflow: 'hidden' },
-  error: { fontSize: fontSize.body, color: colors.overBudget },
+  error: { fontFamily: font.regular, fontSize: fontSize.body, color: colors.overBudget },
 }));

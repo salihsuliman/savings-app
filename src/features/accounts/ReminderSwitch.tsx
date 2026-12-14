@@ -2,7 +2,7 @@ import { Linking, Switch, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { makeStyles, useTheme } from '@/theme/theme';
-import { fontSize, minTap, space } from '@/theme/tokens';
+import { font, fontSize, minTap, space } from '@/theme/tokens';
 
 import { RENEWAL_WARNING_DAYS } from './banks';
 import { useReminderSetting } from './useReminders';
@@ -50,7 +50,7 @@ const useStyles = makeStyles((colors) => ({
   block: { gap: space.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: minTap },
   text: { flex: 1, gap: 2 },
-  label: { fontSize: fontSize.body, fontWeight: '600', color: colors.text },
-  detail: { fontSize: fontSize.caption, color: colors.textMuted },
-  blocked: { fontSize: fontSize.body, color: colors.warning },
+  label: { fontFamily: font.semibold, fontSize: fontSize.body, color: colors.text },
+  detail: { fontFamily: font.regular, fontSize: fontSize.caption, color: colors.textMuted },
+  blocked: { fontFamily: font.regular, fontSize: fontSize.body, color: colors.warning },
 }));

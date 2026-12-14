@@ -7,7 +7,7 @@ import { Button } from '@/components/Button';
 import { friendlyAuthError, parseCallbackParams } from '@/features/auth/magicLink';
 import { getSupabase } from '@/lib/supabase';
 import { makeStyles, useTheme } from '@/theme/theme';
-import { fontSize, space } from '@/theme/tokens';
+import { font, fontSize, space } from '@/theme/tokens';
 
 /** The magic link opens savingsrework://auth/callback?code=…; swap the code for a session. */
 export default function AuthCallback() {
@@ -68,6 +68,11 @@ const useStyles = makeStyles((colors) => ({
     gap: space.lg,
     justifyContent: 'center',
   },
-  body: { fontSize: fontSize.body, color: colors.textMuted, textAlign: 'center' },
-  error: { fontSize: fontSize.body, color: colors.overBudget },
+  body: {
+    fontFamily: font.regular,
+    fontSize: fontSize.body,
+    color: colors.textMuted,
+    textAlign: 'center',
+  },
+  error: { fontFamily: font.regular, fontSize: fontSize.body, color: colors.overBudget },
 }));

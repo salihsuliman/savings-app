@@ -2,24 +2,42 @@ import { Link } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme/theme';
-import { fontSize, maxFontScale, minTap, radius, space } from '@/theme/tokens';
+import { font, fontSize, layout, maxFontScale, minTap, radius, space } from '@/theme/tokens';
 import { Icon } from './Icon';
 
 /** Large screen title with an optional action on the right. */
-export function ScreenTitle({ title, right }: { title: string; right?: React.ReactNode }) {
+export function ScreenTitle({
+  title,
+  eyebrow,
+  right,
+}: {
+  title: string;
+  /** A small line above the title, e.g. a greeting. */
+  eyebrow?: string;
+  right?: React.ReactNode;
+}) {
   const styles = useStyles();
 
   return (
     <View style={styles.titleRow}>
-      <Text
-        style={styles.title}
-        accessibilityRole="header"
-        maxFontSizeMultiplier={maxFontScale.heading}>
-        {title}
-      </Text>
+      <View style={styles.titleText}>
+        {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
+        <Text
+          style={styles.title}
+          accessibilityRole="header"
+          maxFontSizeMultiplier={maxFontScale.heading}>
+          {title}
+        </Text>
+      </View>
       {right}
     </View>
   );
+}
+
+/** Round icon buttons in a row, for the right of a title. */
+export function HeaderButtons({ children }: { children: React.ReactNode }) {
+  const styles = useStyles();
+  return <View style={styles.buttons}>{children}</View>;
 }
 
 export function SettingsButton() {
@@ -34,7 +52,7 @@ export function SettingsButton() {
         accessibilityLabel="Settings"
         hitSlop={8}
         style={styles.iconButton}>
-        <Icon name={{ ios: 'gearshape', android: 'settings' }} tintColor={colors.text} size={24} />
+        <Icon name={{ ios: 'gearshape', android: 'settings' }} tintColor={colors.text} size={20} />
       </Pressable>
     </Link>
   );
@@ -53,7 +71,7 @@ export function CustomiseButton() {
         <Icon
           name={{ ios: 'slider.horizontal.3', android: 'tune' }}
           tintColor={colors.text}
-          size={24}
+          size={20}
         />
       </Pressable>
     </Link>
@@ -83,7 +101,7 @@ export function SyncNotice({
         accessibilityLabel="Dismiss"
         testID="sync-notice-dismiss"
         hitSlop={8}
-        style={styles.iconButton}>
+        style={styles.noticeClose}>
         <Icon name={{ ios: 'xmark', android: 'close' }} tintColor={colors.warning} size={18} />
       </Pressable>
     </View>
@@ -93,25 +111,36 @@ export function SyncNotice({
 const useStyles = makeStyles((colors) => ({
   titleRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-end',
     justifyContent: 'space-between',
     gap: space.sm,
-    paddingHorizontal: space.lg,
-    paddingTop: space.md,
-    paddingBottom: space.sm,
+    paddingHorizontal: layout.gutter,
+    paddingTop: space.lg,
+    paddingBottom: space.md,
   },
-  title: { flexShrink: 1, fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
+  titleText: { flexShrink: 1, gap: 2 },
+  eyebrow: { fontFamily: font.medium, fontSize: fontSize.body, color: colors.textMuted },
+  title: {
+    fontFamily: font.display,
+    fontSize: fontSize.heading,
+    letterSpacing: -0.8,
+    color: colors.text,
+  },
+  buttons: { flexDirection: 'row', gap: space.sm },
   iconButton: {
-    minWidth: minTap,
-    minHeight: minTap,
+    width: minTap,
+    height: minTap,
+    borderRadius: minTap / 2,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: colors.surface,
+    boxShadow: colors.cardShadow,
   },
   notice: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
-    marginHorizontal: space.lg,
+    marginHorizontal: layout.gutter,
     marginBottom: space.sm,
     paddingLeft: space.lg,
     borderRadius: radius.row,
@@ -120,7 +149,14 @@ const useStyles = makeStyles((colors) => ({
   noticeText: {
     flex: 1,
     paddingVertical: space.md,
+    fontFamily: font.regular,
     fontSize: fontSize.body,
     color: colors.warning,
+  },
+  noticeClose: {
+    minWidth: minTap,
+    minHeight: minTap,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 }));

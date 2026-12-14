@@ -7,7 +7,7 @@ import { useSpendingTotal } from '@/features/home/queries';
 import { formatMoney, moneyLabel, toPence } from '@/lib/format';
 import { type Month, monthBounds, monthLabel, monthOf, shiftMonth } from '@/lib/month';
 import { makeStyles, useTheme } from '@/theme/theme';
-import { fontSize, maxFontScale, minTap, radius, space } from '@/theme/tokens';
+import { font, fontSize, layout, maxFontScale, minTap, radius, space } from '@/theme/tokens';
 
 import { type Shown, showMonth } from './month';
 
@@ -111,8 +111,8 @@ function Down() {
   return (
     <Icon
       name={{ ios: 'chevron.down', android: 'keyboard_arrow_down' }}
-      tintColor={colors.accent}
-      size={16}
+      tintColor={colors.textMuted}
+      size={14}
     />
   );
 }
@@ -141,7 +141,7 @@ function Arrow({
       accessibilityState={{ disabled }}
       testID={testID}
       style={[styles.arrow, disabled && styles.off]}>
-      <Icon name={name} tintColor={colors.accent} size={22} />
+      <Icon name={name} tintColor={colors.text} size={18} />
     </Pressable>
   );
 }
@@ -150,8 +150,9 @@ const useStyles = makeStyles((colors) => ({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: radius.row,
+    borderRadius: radius.pill,
     backgroundColor: colors.surface,
+    boxShadow: colors.cardShadow,
   },
   middle: {
     flex: 1,
@@ -162,13 +163,18 @@ const useStyles = makeStyles((colors) => ({
   },
   name: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   label: {
+    fontFamily: font.medium,
     flexShrink: 1,
     fontSize: fontSize.body,
-    fontWeight: '700',
     color: colors.text,
     textAlign: 'center',
   },
-  total: { fontSize: fontSize.caption, color: colors.textMuted, textAlign: 'center' },
+  total: {
+    fontFamily: font.regular,
+    fontSize: fontSize.caption,
+    color: colors.textMuted,
+    textAlign: 'center',
+  },
   arrow: {
     minWidth: minTap + 4,
     minHeight: minTap + 8,
@@ -176,5 +182,5 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: 'center',
   },
   off: { opacity: 0.25 },
-  margin: { marginHorizontal: space.lg, marginTop: space.md },
+  margin: { marginHorizontal: layout.gutter, marginTop: space.md },
 }));

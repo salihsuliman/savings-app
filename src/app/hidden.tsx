@@ -12,10 +12,11 @@ import { useDeleteHideRule, useHideRules } from '@/features/transactions/hide';
 import { type FeedItem, groupByDay, kindLabel } from '@/features/transactions/model';
 import { monthFilter, useForgetMonth, useShownMonth } from '@/features/transactions/month';
 import { EarlierButton, MonthBar } from '@/features/transactions/MonthBar';
+import { SearchField, useSearch } from '@/features/transactions/Search';
 import { useFirstMonth, useTransactionFeed } from '@/features/transactions/queries';
 import { monthLabel, monthOf } from '@/lib/month';
 import { makeStyles, useTheme } from '@/theme/theme';
-import { fontSize, minTap, space } from '@/theme/tokens';
+import { font, fontSize, layout, minTap, space } from '@/theme/tokens';
 
 const SCOPE = 'hidden';
 const openTransaction = (id: string) =>
@@ -28,9 +29,10 @@ export default function HiddenScreen() {
   useForgetMonth(SCOPE);
   const oldest = useFirstMonth(null, true);
   const first = oldest ?? monthOf(new Date());
-  const { month, earlier } = monthFilter(shown, first);
+  const search = useSearch();
+  const { month, earlier } = monthFilter(search.searching ? 'all' : shown, first);
   const feed = useTransactionFeed({
-    search: '',
+    search: search.query,
     accountId: null,
     pocketId: null,
     hidden: true,
@@ -40,8 +42,17 @@ export default function HiddenScreen() {
 
   return (
     <View style={styles.screen} testID="hidden-screen">
+      <SearchField
+        value={search.text}
+        onChangeText={search.setText}
+        label="Search hidden transactions"
+        testID="hidden-search"
+        style={styles.search}
+      />
       <FlashList<FeedItem>
         key={month ?? 'all'}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
         testID="hidden-list"
         data={items}
         keyExtractor={(item) => item.key}
@@ -64,7 +75,13 @@ export default function HiddenScreen() {
               These don’t show in your lists or count as spent. Open one to bring it back.
             </Text>
             <Rules />
-            <MonthBar scope={SCOPE} month={shown} first={first} margin={false} />
+            <MonthBar
+              scope={SCOPE}
+              month={shown}
+              first={first}
+              searching={search.searching}
+              margin={false}
+            />
           </View>
         }
         ListEmptyComponent={
@@ -76,6 +93,17 @@ export default function HiddenScreen() {
                 message="Couldn't load hidden transactions."
                 onRetry={() => feed.refetch()}
                 testID="hidden-error"
+              />
+            ) : search.searching ? (
+              <EmptyState
+                testID="hidden-no-results"
+                title="No matching transactions"
+                body="Nothing hidden matches, in any month."
+                action={{
+                  label: 'Clear search',
+                  onPress: () => search.setText(''),
+                  testID: 'hidden-search-reset',
+                }}
               />
             ) : (
               <EmptyState
@@ -93,7 +121,9 @@ export default function HiddenScreen() {
             {feed.isFetchingNextPage ? (
               <ListSkeleton rows={2} />
             ) : (
-              earlier && !feed.hasNextPage && <EarlierButton scope={SCOPE} earlier={earlier} />
+              earlier &&
+              !search.searching &&
+              !feed.hasNextPage && <EarlierButton scope={SCOPE} earlier={earlier} />
             )}
           </View>
         }
@@ -145,18 +175,24 @@ function Rules() {
 
 const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
-  header: { padding: space.lg, gap: space.lg },
-  pad: { padding: space.lg },
-  muted: { fontSize: fontSize.body, color: colors.textMuted, lineHeight: 22 },
+  search: { marginHorizontal: layout.gutter, marginTop: space.sm },
+  header: { padding: layout.gutter, gap: space.lg },
+  pad: { padding: layout.gutter },
+  muted: {
+    fontFamily: font.regular,
+    fontSize: fontSize.body,
+    color: colors.textMuted,
+    lineHeight: 22,
+  },
   rules: { gap: space.xs },
-  rulesTitle: { fontSize: fontSize.body, fontWeight: '700', color: colors.text },
+  rulesTitle: { fontFamily: font.semibold, fontSize: fontSize.body, color: colors.text },
   rule: { flexDirection: 'row', alignItems: 'center', minHeight: minTap },
-  ruleName: { flex: 1, fontSize: fontSize.body, color: colors.text },
+  ruleName: { fontFamily: font.regular, flex: 1, fontSize: fontSize.body, color: colors.text },
   ruleRemove: {
     minWidth: minTap,
     minHeight: minTap,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  error: { fontSize: fontSize.body, color: colors.overBudget },
+  error: { fontFamily: font.regular, fontSize: fontSize.body, color: colors.overBudget },
 }));

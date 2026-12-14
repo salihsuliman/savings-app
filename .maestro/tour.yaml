@@ -1,0 +1,88 @@
+# Screenshots of every main screen, for design review.
+appId: ${APP_ID}
+tags:
+  - tour
+---
+- runFlow: _start.yaml
+- takeScreenshot: tour-01-home
+- scroll
+- takeScreenshot: tour-02-home-2
+- scroll
+- takeScreenshot: tour-03-home-3
+- tapOn:
+    id: 'tab-pockets'
+- extendedWaitUntil:
+    visible:
+      id: 'pocket-tile-.*'
+    timeout: 10000
+- takeScreenshot: tour-04-pockets
+- tapOn:
+    id: 'pocket-tile-.*'
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: 'pocket-hero'
+    timeout: 10000
+- takeScreenshot: tour-06-pocket
+- tapOn:
+    id: 'pocket-edit'
+- extendedWaitUntil:
+    visible:
+      id: 'pocket-form'
+    timeout: 10000
+- takeScreenshot: tour-07-pocket-form
+- tapOn:
+    id: 'pocket-form-close'
+# iOS has no back key: swipe in from the left edge.
+- swipe:
+    start: 1%, 40%
+    end: 80%, 40%
+- extendedWaitUntil:
+    visible:
+      id: 'tab-transactions'
+    timeout: 10000
+- scroll
+- takeScreenshot: tour-05-pockets-2
+- tapOn:
+    id: 'tab-transactions'
+- extendedWaitUntil:
+    visible:
+      id: 'tx-row-.*'
+    timeout: 10000
+- takeScreenshot: tour-08-transactions
+- tapOn:
+    id: 'tx-row-.*'
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: 'transaction-amount'
+    timeout: 10000
+- takeScreenshot: tour-09-transaction
+- tapOn:
+    id: 'transaction-move'
+- takeScreenshot: tour-10-move
+- tapOn:
+    id: 'transaction-close'
+- tapOn:
+    id: 'tab-accounts'
+- extendedWaitUntil:
+    visible:
+      id: 'accounts-sync-card'
+    timeout: 10000
+- takeScreenshot: tour-11-accounts
+- scroll
+- takeScreenshot: tour-12-accounts-2
+- tapOn:
+    id: 'tab-home'
+- scrollUntilVisible:
+    element:
+      id: 'open-customise'
+    direction: UP
+- tapOn:
+    id: 'open-customise'
+- takeScreenshot: tour-13-customise
+- tapOn:
+    id: 'customise-home-close'
+- tapOn:
+    id: 'open-settings'
+- takeScreenshot: tour-14-settings

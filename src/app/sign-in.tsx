@@ -6,7 +6,7 @@ import { Button } from '@/components/Button';
 import { sendMagicLink } from '@/features/auth/magicLink';
 import { getSupabase } from '@/lib/supabase';
 import { makeStyles, useTheme } from '@/theme/theme';
-import { fontSize, maxFontScale, minTap, radius, space } from '@/theme/tokens';
+import { font, fontSize, maxFontScale, minTap, radius, space } from '@/theme/tokens';
 
 type State =
   | { step: 'enter' }
@@ -94,18 +94,28 @@ export default function SignInScreen() {
 const useStyles = makeStyles((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { flex: 1, padding: space.xl, gap: space.lg },
-  title: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
-  body: { fontSize: fontSize.body, color: colors.textMuted, lineHeight: 22 },
+  title: {
+    fontFamily: font.display,
+    fontSize: fontSize.heading,
+    letterSpacing: -0.6,
+    color: colors.text,
+  },
+  body: {
+    fontFamily: font.regular,
+    fontSize: fontSize.body,
+    color: colors.textMuted,
+    lineHeight: 22,
+  },
   input: {
-    minHeight: minTap + 4,
-    borderRadius: radius.row,
-    borderWidth: 1,
-    borderColor: colors.border,
+    fontFamily: font.regular,
+    minHeight: minTap + 8,
+    borderRadius: radius.input,
     backgroundColor: colors.surface,
+    boxShadow: colors.cardShadow,
     paddingHorizontal: space.lg,
     fontSize: fontSize.body,
     color: colors.text,
   },
-  error: { fontSize: fontSize.body, color: colors.overBudget },
+  error: { fontFamily: font.regular, fontSize: fontSize.body, color: colors.overBudget },
   sent: { gap: space.lg },
 }));

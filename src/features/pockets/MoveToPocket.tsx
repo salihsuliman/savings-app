@@ -4,7 +4,7 @@ import { Switch, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { RadioRow } from '@/components/Radio';
 import { makeStyles, useTheme } from '@/theme/theme';
-import { fontSize, maxFontScale, minTap, radius, space } from '@/theme/tokens';
+import { font, fontSize, maxFontScale, minTap, radius, space } from '@/theme/tokens';
 
 import type { Pocket } from './model';
 
@@ -185,9 +185,9 @@ function Title({ children }: { children: string }) {
 
 const useStyles = makeStyles((colors) => ({
   block: { gap: space.lg },
-  title: { fontSize: fontSize.title, fontWeight: '700', color: colors.text },
+  title: { fontFamily: font.display, fontSize: fontSize.title, color: colors.text },
   list: { gap: space.sm },
-  section: { fontSize: fontSize.body, fontWeight: '700', color: colors.text },
+  section: { fontFamily: font.semibold, fontSize: fontSize.body, color: colors.text },
   emoji: {
     width: 36,
     height: 36,
@@ -195,7 +195,7 @@ const useStyles = makeStyles((colors) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  emojiText: { fontSize: 18 },
+  emojiText: { fontFamily: font.regular, fontSize: 18 },
   past: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -205,6 +205,6 @@ const useStyles = makeStyles((colors) => ({
     borderRadius: radius.row,
     backgroundColor: colors.surface,
   },
-  pastText: { flex: 1, fontSize: fontSize.body, color: colors.text },
-  error: { fontSize: fontSize.body, color: colors.overBudget },
+  pastText: { fontFamily: font.regular, flex: 1, fontSize: fontSize.body, color: colors.text },
+  error: { fontFamily: font.regular, fontSize: fontSize.body, color: colors.overBudget },
 }));

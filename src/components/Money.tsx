@@ -2,7 +2,7 @@ import { StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native';
 
 import { moneyLabel, moneyParts, type SignMode } from '@/lib/format';
 import { useTheme } from '@/theme/theme';
-import { fontSize, maxFontScale } from '@/theme/tokens';
+import { font, fontSize, maxFontScale } from '@/theme/tokens';
 
 type Size = 'display' | 'heading' | 'title' | 'body' | 'caption';
 type Tone = 'auto' | 'default' | 'muted' | 'onColor';
@@ -15,7 +15,8 @@ type Props = {
   signMode?: SignMode;
   /** 'auto' shows money in green when it carries a plus sign. */
   tone?: Tone;
-  weight?: TextStyle['fontWeight'];
+  /** A font from `font`; numbers default to Inter Tight. */
+  weight?: string;
   testID?: string;
   style?: StyleProp<TextStyle>;
   /** Extra words for screen readers, e.g. "spent" or "received". */
@@ -64,14 +65,23 @@ export function Money({
     <Text
       testID={testID}
       accessibilityLabel={`${prefix}${label}${accessibilitySuffix ? ` ${accessibilitySuffix}` : ''}`}
-      maxFontSizeMultiplier={size === 'display' ? maxFontScale.display : undefined}
+      // Big numbers stop growing sooner, as iOS large titles do; row amounts scale fully.
+      maxFontSizeMultiplier={
+        size === 'display'
+          ? maxFontScale.display
+          : size === 'heading' || size === 'title'
+            ? maxFontScale.heading
+            : undefined
+      }
       style={[
         styles.base,
         {
           fontSize: base,
           lineHeight: Math.round(base * 1.2),
           color,
-          fontWeight: weight ?? (size === 'display' || size === 'heading' ? '700' : '600'),
+          fontFamily:
+            weight ?? (size === 'body' || size === 'caption' ? font.displayMedium : font.display),
+          letterSpacing: size === 'display' ? -1.2 : size === 'heading' ? -0.6 : 0,
         },
         style,
       ]}>

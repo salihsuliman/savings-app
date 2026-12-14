@@ -9,7 +9,7 @@ import { useAccountOverview, useSetAccountDisplay } from '@/features/accounts/qu
 import { HOME_SECTIONS, setSectionShown, useShownSections } from '@/features/home/sections';
 import { usePockets, useSetPocketInTotal } from '@/features/pockets/queries';
 import { makeStyles, useTheme } from '@/theme/theme';
-import { fontSize, maxFontScale, space } from '@/theme/tokens';
+import { font, fontSize, maxFontScale, space } from '@/theme/tokens';
 
 /** Choose what Home shows: which cards, what counts as spent, and which sections. */
 export default function CustomiseHome() {
@@ -158,8 +158,8 @@ function Group({
 
 const useStyles = makeStyles((colors) => ({
   group: { gap: space.sm },
-  title: { fontSize: fontSize.title, fontWeight: '700', color: colors.text },
-  note: { fontSize: fontSize.caption, color: colors.textMuted },
+  title: { fontFamily: font.display, fontSize: fontSize.title, color: colors.text },
+  note: { fontFamily: font.regular, fontSize: fontSize.caption, color: colors.textMuted },
   card: { paddingVertical: space.xs },
   item: { paddingVertical: space.xs },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
@@ -170,5 +170,5 @@ const useStyles = makeStyles((colors) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  emojiText: { fontSize: 16 },
+  emojiText: { fontFamily: font.regular, fontSize: 16 },
 }));

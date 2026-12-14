@@ -1,0 +1,145 @@
+# Search works on every list of transactions: Home's Recent, a pocket, a savings bucket,
+# the Transactions tab and Hidden. Uses the local made-up data.
+appId: ${APP_ID}
+tags:
+  - search
+---
+- runFlow: _start.yaml
+
+# Home: Recent finds matches from any month.
+- scrollUntilVisible:
+    element:
+      id: 'home-search'
+    direction: DOWN
+    centerElement: true
+    # Home is long at the largest text size.
+    timeout: 60000
+- tapOn:
+    id: 'home-search'
+- inputText: 'Tesco'
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: 'month-searching'
+    timeout: 10000
+- extendedWaitUntil:
+    visible: 'Tesco.*'
+    timeout: 10000
+- assertNotVisible: 'Pret.*'
+- takeScreenshot: search-home
+- tapOn:
+    id: 'home-search-clear'
+- extendedWaitUntil:
+    visible:
+      id: 'month-label'
+    timeout: 10000
+
+# A pocket: Food has Tesco and Sainsbury's in it.
+- tapOn:
+    id: 'tab-pockets'
+- tapOn:
+    id: 'pocket-tile-.*'
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: 'pocket-hero'
+    timeout: 10000
+- tapOn:
+    id: 'pocket-search'
+- inputText: 'Sains'
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: 'month-searching'
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible: 'Tesco.*'
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Sainsbury.*"
+    direction: DOWN
+- takeScreenshot: search-pocket
+- tapOn:
+    id: 'pocket-search-clear'
+- tapOn:
+    id: 'pocket-search'
+- inputText: 'zzzz'
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: 'pocket-no-results'
+    timeout: 10000
+- tapOn:
+    id: 'pocket-search-reset'
+- extendedWaitUntil:
+    visible: 'Tesco.*'
+    timeout: 10000
+# iOS has no back key: swipe in from the left edge.
+- swipe:
+    start: 1%, 40%
+    end: 80%, 40%
+
+# A savings bucket.
+- extendedWaitUntil:
+    visible:
+      id: 'tab-pockets'
+    timeout: 10000
+- scrollUntilVisible:
+    element: 'Bike.*'
+    direction: DOWN
+- tapOn: 'Bike.*'
+- scrollUntilVisible:
+    element:
+      id: 'bucket-search'
+    direction: DOWN
+- tapOn:
+    id: 'bucket-search'
+- inputText: 'zzzz'
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: 'bucket-no-results'
+    timeout: 10000
+- takeScreenshot: search-bucket
+- swipe:
+    start: 1%, 40%
+    end: 80%, 40%
+
+# Transactions.
+- extendedWaitUntil:
+    visible:
+      id: 'tab-transactions'
+    timeout: 10000
+- tapOn:
+    id: 'tab-transactions'
+- tapOn:
+    id: 'transactions-search'
+- inputText: 'Dish'
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: 'Dishoom.*'
+    timeout: 10000
+- assertNotVisible: 'Pret.*'
+- tapOn:
+    id: 'transactions-search-clear'
+
+# Hidden.
+- tapOn:
+    id: 'tab-home'
+- scrollUntilVisible:
+    element:
+      id: 'open-settings'
+    direction: UP
+- tapOn:
+    id: 'open-settings'
+- tapOn:
+    id: 'settings-hidden'
+- tapOn:
+    id: 'hidden-search'
+- inputText: 'zzzz'
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: 'hidden-no-results'
+    timeout: 10000
+- takeScreenshot: search-hidden

@@ -5,7 +5,7 @@ import { Button } from '@/components/Button';
 import { RadioRow } from '@/components/Radio';
 import { SwitchRow } from '@/components/SwitchRow';
 import { makeStyles } from '@/theme/theme';
-import { fontSize, maxFontScale, radius, space } from '@/theme/tokens';
+import { font, fontSize, maxFontScale, radius, space } from '@/theme/tokens';
 
 type HideProps = {
   /** Null when the bank gave no name to remember, so only this one can be hidden. */
@@ -156,8 +156,13 @@ function Problem({ error }: { error: string | null }) {
 
 const useStyles = makeStyles((colors) => ({
   block: { gap: space.lg },
-  title: { fontSize: fontSize.title, fontWeight: '700', color: colors.text },
-  body: { fontSize: fontSize.body, color: colors.textMuted, lineHeight: 22 },
+  title: { fontFamily: font.display, fontSize: fontSize.title, color: colors.text },
+  body: {
+    fontFamily: font.regular,
+    fontSize: fontSize.body,
+    color: colors.textMuted,
+    lineHeight: 22,
+  },
   list: { gap: space.sm },
   past: {
     paddingHorizontal: space.lg,
@@ -165,5 +170,5 @@ const useStyles = makeStyles((colors) => ({
     borderRadius: radius.row,
     backgroundColor: colors.surface,
   },
-  error: { fontSize: fontSize.body, color: colors.overBudget },
+  error: { fontFamily: font.regular, fontSize: fontSize.body, color: colors.overBudget },
 }));

@@ -1,7 +1,7 @@
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { PocketWithSpend } from '@/features/pockets/model';
-import { space, stackedRowFontScale } from '@/theme/tokens';
+import { layout, space, stackedRowFontScale } from '@/theme/tokens';
 
 import { PocketTile } from './PocketTile';
 
@@ -15,7 +15,7 @@ export function PocketGrid({
 }) {
   const { width, fontScale } = useWindowDimensions();
   const columns = fontScale >= stackedRowFontScale ? 1 : 2;
-  const tileWidth = Math.floor((width - space.lg * 2 - space.md * (columns - 1)) / columns);
+  const tileWidth = Math.floor((width - layout.gutter * 2 - space.md * (columns - 1)) / columns);
   return (
     <View style={styles.grid}>
       {pockets.map((p) => (
@@ -40,6 +40,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: space.md,
-    paddingHorizontal: space.lg,
+    paddingHorizontal: layout.gutter,
   },
 });

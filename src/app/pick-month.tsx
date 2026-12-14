@@ -6,7 +6,7 @@ import { RadioRow } from '@/components/Radio';
 import { type Shown, showMonth, useShownMonth } from '@/features/transactions/month';
 import { monthName, monthOf, monthsBack } from '@/lib/month';
 import { makeStyles } from '@/theme/theme';
-import { fontSize, space } from '@/theme/tokens';
+import { font, fontSize, space } from '@/theme/tokens';
 
 /** Jump to any month, in the list named by `scope`. */
 export default function PickMonth() {
@@ -55,5 +55,5 @@ export default function PickMonth() {
 
 const useStyles = makeStyles((colors) => ({
   year: { gap: space.sm },
-  yearLabel: { fontSize: fontSize.body, fontWeight: '700', color: colors.text },
+  yearLabel: { fontFamily: font.semibold, fontSize: fontSize.body, color: colors.text },
 }));

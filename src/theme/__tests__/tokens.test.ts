@@ -1,4 +1,4 @@
-import { bankColors, fallbackBankColor } from '@/features/accounts/banks';
+import { bankColors, bankForeground, fallbackBankColor } from '@/features/accounts/banks';
 
 import { palettes, pocketPalettes, type Scheme } from '../tokens';
 
@@ -18,9 +18,9 @@ const schemes: Scheme[] = ['light', 'dark'];
 
 describe('colour contrast (WCAG AA, 4.5:1 for body text)', () => {
   it.each(Object.entries({ ...bankColors, fallback: fallbackBankColor }))(
-    'white text on bank colour %s',
-    (_, bg) => {
-      expect(contrast(bg, '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    'its own text colour on bank colour %s',
+    (key, bg) => {
+      expect(contrast(bg, bankForeground(key === 'fallback' ? null : key))).toBeGreaterThanOrEqual(4.5);
     },
   );
 

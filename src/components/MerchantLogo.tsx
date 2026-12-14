@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/theme/theme';
+import { font } from '@/theme/tokens';
 
 type Props = { name: string; size?: number; uri?: string | null; emoji?: string | null };
 
@@ -42,7 +43,7 @@ export function MerchantLogo({ name, size = 40, uri, emoji }: Props) {
       importantForAccessibility="no-hide-descendants">
       <Text
         allowFontScaling={false}
-        style={{ fontSize: Math.round(size * 0.42), color: c.fg, fontWeight: '700' }}>
+        style={{ fontFamily: font.display, fontSize: Math.round(size * 0.4), color: c.fg }}>
         {emoji ?? (name.trim().charAt(0).toUpperCase() || '?')}
       </Text>
     </View>

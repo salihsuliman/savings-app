@@ -4,7 +4,7 @@ import { Icon } from '@/components/Icon';
 import { Card } from '@/components/ui';
 import { kindLabel } from '@/features/transactions/model';
 import { makeStyles, useTheme } from '@/theme/theme';
-import { fontSize, minTap, space } from '@/theme/tokens';
+import { font, fontSize, minTap, space } from '@/theme/tokens';
 
 import { pocketErrorMessage, ruleName } from './model';
 import { useDeleteRule, usePocketRules } from './queries';
@@ -54,14 +54,14 @@ export function Rules({ pocketId }: { pocketId: string }) {
 
 const useStyles = makeStyles((colors) => ({
   rules: { gap: space.xs },
-  rulesTitle: { fontSize: fontSize.body, fontWeight: '700', color: colors.text },
+  rulesTitle: { fontFamily: font.semibold, fontSize: fontSize.body, color: colors.text },
   rule: { flexDirection: 'row', alignItems: 'center', minHeight: minTap },
-  ruleName: { flex: 1, fontSize: fontSize.body, color: colors.text },
+  ruleName: { fontFamily: font.regular, flex: 1, fontSize: fontSize.body, color: colors.text },
   ruleRemove: {
     minWidth: minTap,
     minHeight: minTap,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  error: { fontSize: fontSize.body, color: colors.overBudget },
+  error: { fontFamily: font.regular, fontSize: fontSize.body, color: colors.overBudget },
 }));

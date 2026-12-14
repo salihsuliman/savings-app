@@ -73,11 +73,13 @@ export function useFirstMonth(pocketId: string | null = null, hidden = false): M
 }
 
 /** The latest few, in one month or overall. */
-export function useRecentTransactions(limit: number, month: Month | null) {
+export function useRecentTransactions(limit: number, month: Month | null, search = '') {
+  const or = searchFilter(search);
   return useQuery({
-    queryKey: ['transactions', 'recent', limit, month],
+    queryKey: ['transactions', 'recent', limit, month, or],
     queryFn: async () => {
       let q = getSupabase().from('transactions').select(FEED_SELECT).eq('hidden', false);
+      if (or) q = q.or(or);
       if (month) {
         const { from, to } = monthBounds(month);
         q = q.gte('booking_date', from).lte('booking_date', to);

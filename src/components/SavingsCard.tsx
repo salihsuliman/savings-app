@@ -1,10 +1,12 @@
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { type BucketWithProgress, projectionText } from '@/features/savings/model';
-import { formatMoney, formatMoneyShort, moneyLabel } from '@/lib/format';
+import { formatMoneyShort, moneyLabel } from '@/lib/format';
 import { useTheme } from '@/theme/theme';
-import { fontSize, minTap, radius, space, stackedRowFontScale } from '@/theme/tokens';
+import { font, fontSize, minTap, radius, space, stackedRowFontScale } from '@/theme/tokens';
 
+import { Money } from './Money';
+import { Tappable } from './Tappable';
 import { ProgressBar } from './ui';
 
 /** A savings bucket in a list: how much is saved, and when it should be done. */
@@ -22,20 +24,28 @@ export function SavingsCard({
   const status = projectionText(bucket);
 
   return (
-    <Pressable
+    <Tappable
       testID={`bucket-${bucket.id}`}
       onPress={() => onPress(bucket.id)}
       accessibilityRole="button"
       accessibilityLabel={`${bucket.name}, ${moneyLabel(bucket.savedPence)} saved of ${moneyLabel(bucket.targetPence)}. ${status}`}
-      style={({ pressed }) => [styles.card, { backgroundColor: c.bg }, pressed && styles.pressed]}>
+      style={[styles.card, { backgroundColor: colors.surface, boxShadow: colors.cardShadow }]}>
       <View style={stacked ? styles.stack : styles.top}>
-        <Text style={styles.emoji} accessible={false}>
-          {bucket.emoji ?? '•'}
-        </Text>
-        <Text style={[styles.name, { color: c.fg }]}>{bucket.name}</Text>
-        <Text style={[styles.amount, { color: c.fg }]}>
-          {formatMoney(bucket.savedPence)} of {formatMoneyShort(bucket.targetPence)}
-        </Text>
+        <View style={[styles.badge, { backgroundColor: c.bg }]}>
+          <Text style={styles.emoji} accessible={false} allowFontScaling={false}>
+            {bucket.emoji ?? '•'}
+          </Text>
+        </View>
+        <View style={styles.text}>
+          <Text style={[styles.name, { color: colors.text }]}>{bucket.name}</Text>
+          <Text style={[styles.status, { color: colors.textMuted }]}>{status}</Text>
+        </View>
+        <View style={styles.amounts}>
+          <Money pence={bucket.savedPence} size="body" />
+          <Text style={[styles.status, { color: colors.textMuted }]}>
+            of {formatMoneyShort(bucket.targetPence)}
+          </Text>
+        </View>
       </View>
       <ProgressBar
         value={bucket.targetPence ? bucket.savedPence / bucket.targetPence : 0}
@@ -43,23 +53,24 @@ export function SavingsCard({
         color={c.fg}
         trackColor={colors.tileTrack}
       />
-      <Text style={[styles.status, { color: c.fg }]}>{status}</Text>
-    </Pressable>
+    </Tappable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    minHeight: minTap * 2,
-    borderRadius: radius.tile,
-    padding: space.lg,
-    gap: space.sm,
+  card: { minHeight: minTap * 2, borderRadius: radius.card, padding: space.lg, gap: space.md },
+  top: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  stack: { gap: space.sm },
+  badge: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  pressed: { opacity: 0.85 },
-  top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
-  stack: { gap: space.xs },
-  emoji: { fontSize: 24 },
-  name: { flexGrow: 1, flexShrink: 1, fontSize: fontSize.body, fontWeight: '600' },
-  amount: { fontSize: fontSize.body, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  status: { fontSize: fontSize.caption, fontWeight: '600' },
+  emoji: { fontSize: 20 },
+  text: { flex: 1, gap: 2 },
+  name: { fontFamily: font.semibold, fontSize: fontSize.body },
+  amounts: { alignItems: 'flex-end', gap: 2 },
+  status: { fontFamily: font.regular, fontSize: fontSize.caption },
 });

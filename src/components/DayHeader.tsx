@@ -2,7 +2,7 @@ import { Text, View } from 'react-native';
 
 import { dayLabel, formatMoney, moneyLabel } from '@/lib/format';
 import { makeStyles } from '@/theme/theme';
-import { fontSize, space } from '@/theme/tokens';
+import { font, fontSize, layout, space } from '@/theme/tokens';
 
 type Props = { day: string; spentPence: number; inPence: number; currency?: string };
 
@@ -43,16 +43,15 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: 'space-between',
     alignItems: 'baseline',
     gap: space.sm,
-    paddingHorizontal: space.lg,
+    paddingHorizontal: layout.gutter,
     paddingTop: space.xl,
-    paddingBottom: space.sm,
-    backgroundColor: colors.background,
+    paddingBottom: space.xs,
   },
-  label: {
+  label: { fontFamily: font.semibold, fontSize: fontSize.caption, color: colors.text },
+  total: {
+    fontFamily: font.regular,
     fontSize: fontSize.caption,
-    fontWeight: '700',
     color: colors.textMuted,
-    textTransform: 'uppercase',
+    fontVariant: ['tabular-nums'],
   },
-  total: { fontSize: fontSize.caption, color: colors.textMuted, fontVariant: ['tabular-nums'] },
 }));

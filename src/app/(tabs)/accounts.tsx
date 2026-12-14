@@ -1,9 +1,10 @@
-import { RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BankLogo } from '@/components/BankLogo';
 import { Button } from '@/components/Button';
 import { Money } from '@/components/Money';
+import { SwitchRow } from '@/components/SwitchRow';
 import { ScreenTitle, SettingsButton, SyncNotice } from '@/components/Screen';
 import { Card, EmptyState, ErrorState, ListSkeleton, StatusPill } from '@/components/ui';
 import {
@@ -23,7 +24,7 @@ import {
 import { useConfigStatus, useLastSync, useRefresh } from '@/features/sync/useSync';
 import { relativeTime, shortDate, toPence } from '@/lib/format';
 import { makeStyles, useTheme } from '@/theme/theme';
-import { fontSize, minTap, radius, space } from '@/theme/tokens';
+import { font, fontSize, layout, radius, space } from '@/theme/tokens';
 
 const kindName: Record<ConnectionAccount['kind'], string> = {
   current: 'Current account',
@@ -174,7 +175,6 @@ function ConnectionCard({ connection }: { connection: Connection }) {
 }
 
 function AccountRow({ account }: { account: ConnectionAccount }) {
-  const { colors } = useTheme();
   const styles = useStyles();
 
   const setHidden = useSetAccountHidden();
@@ -184,6 +184,7 @@ function AccountRow({ account }: { account: ConnectionAccount }) {
   const detail = [
     kindName[account.kind],
     account.masked_identifier ? `•••• ${account.masked_identifier.slice(-4)}` : null,
+    updated ? `Updated ${updated}` : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -196,7 +197,6 @@ function AccountRow({ account }: { account: ConnectionAccount }) {
         <View style={styles.accountText}>
           <Text style={styles.accountName}>{account.name}</Text>
           <Text style={styles.caption}>{detail}</Text>
-          {updated && <Text style={styles.caption}>Updated {updated}</Text>}
         </View>
         {account.balance === null ? (
           <Text style={styles.caption}>No balance yet</Text>
@@ -212,16 +212,13 @@ function AccountRow({ account }: { account: ConnectionAccount }) {
           </View>
         )}
       </View>
-      <View style={styles.toggleRow}>
-        <Text style={styles.toggleLabel}>Show on Home</Text>
-        <Switch
-          testID={`account-visible-${account.id}`}
-          value={!account.is_hidden}
-          onValueChange={(visible) => setHidden.mutate({ id: account.id, hidden: !visible })}
-          accessibilityLabel={`Show ${account.name} on Home`}
-          trackColor={{ true: colors.accentFill }}
-        />
-      </View>
+      <SwitchRow
+        label="Show on Home"
+        accessibilityLabel={`Show ${account.name} on Home`}
+        value={!account.is_hidden}
+        onChange={(visible) => setHidden.mutate({ id: account.id, hidden: !visible })}
+        testID={`account-visible-${account.id}`}
+      />
     </View>
   );
 }
@@ -229,16 +226,32 @@ function AccountRow({ account }: { account: ConnectionAccount }) {
 const useStyles = makeStyles((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: space.xxl, gap: space.md },
-  pad: { paddingHorizontal: space.lg },
+  pad: { paddingHorizontal: layout.gutter },
   syncCard: { gap: space.md },
-  body: { fontSize: fontSize.body, color: colors.textMuted, lineHeight: 22 },
+  body: {
+    fontFamily: font.regular,
+    fontSize: fontSize.body,
+    color: colors.textMuted,
+    lineHeight: 22,
+  },
   buttons: { gap: space.sm },
-  connection: { gap: space.md },
+  connection: { gap: space.md, padding: space.xl },
   connectionHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap' },
   connectionTitle: { flex: 1, minWidth: 140, gap: space.xs },
-  bank: { fontSize: fontSize.title, fontWeight: '700', color: colors.text },
-  help: { fontSize: fontSize.body, color: colors.textMuted, lineHeight: 22 },
+  bank: {
+    fontFamily: font.display,
+    fontSize: fontSize.title,
+    letterSpacing: -0.3,
+    color: colors.text,
+  },
+  help: {
+    fontFamily: font.regular,
+    fontSize: fontSize.body,
+    color: colors.textMuted,
+    lineHeight: 22,
+  },
   renew: {
+    fontFamily: font.regular,
     fontSize: fontSize.body,
     color: colors.warning,
     backgroundColor: colors.warningSoft,
@@ -247,8 +260,8 @@ const useStyles = makeStyles((colors) => ({
     overflow: 'hidden',
   },
   account: {
-    gap: space.sm,
-    paddingTop: space.md,
+    gap: space.xs,
+    paddingTop: space.lg,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
@@ -260,15 +273,7 @@ const useStyles = makeStyles((colors) => ({
     gap: space.sm,
   },
   accountText: { flex: 1, minWidth: 160, gap: 2 },
-  accountName: { fontSize: fontSize.body, fontWeight: '600', color: colors.text },
-  caption: { fontSize: fontSize.caption, color: colors.textMuted },
+  accountName: { fontFamily: font.medium, fontSize: fontSize.body, color: colors.text },
+  caption: { fontFamily: font.regular, fontSize: fontSize.caption, color: colors.textMuted },
   balance: { alignItems: 'flex-end' },
-  toggleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: minTap,
-    gap: space.sm,
-  },
-  toggleLabel: { fontSize: fontSize.body, color: colors.text, flexShrink: 1 },
 }));

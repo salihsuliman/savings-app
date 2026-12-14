@@ -1,8 +1,9 @@
 /** Small shared building blocks: Card, ProgressBar, StatusPill, EmptyState, ErrorState, Skeleton. */
 import { useEffect, useState } from 'react';
 import {
-  AccessibilityInfo,
   Animated,
+  Pressable,
+  StyleSheet,
   Text,
   View,
   type StyleProp,
@@ -11,38 +12,30 @@ import {
 
 import type { StatusTone } from '@/features/accounts/banks';
 import { makeStyles, useTheme } from '@/theme/theme';
-import { fontSize, maxFontScale, radius, space } from '@/theme/tokens';
+import { font, fontSize, layout, maxFontScale, minTap, radius, space } from '@/theme/tokens';
 
 import { Button } from './Button';
+import { useReduceMotion } from './motion';
 
+/** A white surface with a soft lift. `flush` drops the padding, for lists of rows. */
 export function Card({
   children,
   style,
+  flush,
   testID,
 }: {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
+  flush?: boolean;
   testID?: string;
 }) {
   const styles = useStyles();
 
   return (
-    <View style={[styles.card, style]} testID={testID}>
+    <View style={[styles.card, flush && styles.flush, style]} testID={testID}>
       {children}
     </View>
   );
-}
-
-function useReduceMotion() {
-  const [reduceMotion, setReduceMotion] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((v) => alive && setReduceMotion(v));
-    return () => {
-      alive = false;
-    };
-  }, []);
-  return reduceMotion;
 }
 
 /**
@@ -74,7 +67,12 @@ export function ProgressBar({
       width.setValue(pct);
       return;
     }
-    const slide = Animated.timing(width, { toValue: pct, duration: 450, useNativeDriver: false });
+    const slide = Animated.spring(width, {
+      toValue: pct,
+      useNativeDriver: false,
+      speed: 8,
+      bounciness: 2,
+    });
     slide.start();
     return () => slide.stop();
   }, [pct, reduceMotion, width]);
@@ -97,6 +95,51 @@ export function ProgressBar({
       />
     </View>
   );
+}
+
+/** A section heading, with an optional link on the right ("See all"). */
+export function Section({
+  title,
+  action,
+  children,
+  testID,
+}: {
+  title: string;
+  action?: { label: string; onPress: () => void; testID: string; accessibilityLabel?: string };
+  children: React.ReactNode;
+  testID?: string;
+}) {
+  const styles = useStyles();
+  return (
+    <View style={styles.section} testID={testID}>
+      <View style={styles.sectionHead}>
+        <Text
+          style={styles.sectionTitle}
+          accessibilityRole="header"
+          maxFontSizeMultiplier={maxFontScale.heading}>
+          {title}
+        </Text>
+        {action && (
+          <Pressable
+            onPress={action.onPress}
+            accessibilityRole="button"
+            accessibilityLabel={action.accessibilityLabel ?? action.label}
+            testID={action.testID}
+            hitSlop={8}
+            style={styles.sectionLink}>
+            <Text style={styles.sectionLinkText}>{action.label}</Text>
+          </Pressable>
+        )}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+/** A thin line between rows in a card, inset past the leading icon. */
+export function Divider({ inset = 0 }: { inset?: number }) {
+  const styles = useStyles();
+  return <View style={[styles.divider, { marginLeft: inset }]} />;
 }
 
 export function StatusPill({
@@ -218,7 +261,10 @@ export function Skeleton({
     <Animated.View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[{ height, width, borderRadius: r, backgroundColor: colors.border, opacity }, style]}
+      style={[
+        { height, width, borderRadius: r, backgroundColor: colors.surfaceMuted, opacity },
+        style,
+      ]}
     />
   );
 }
@@ -244,21 +290,60 @@ export function ListSkeleton({ rows = 6, testID }: { rows?: number; testID?: str
 }
 
 const useStyles = makeStyles((colors) => ({
-  card: { backgroundColor: colors.surface, borderRadius: radius.card, padding: space.lg },
-  track: { height: 6, borderRadius: 3, backgroundColor: colors.surfaceMuted, overflow: 'hidden' },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.card,
+    padding: space.lg,
+    boxShadow: colors.cardShadow,
+  },
+  flush: { padding: 0, overflow: 'hidden' },
+  track: { height: 6, borderRadius: 3, backgroundColor: colors.tileTrack, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 3 },
+  section: { gap: space.md },
+  sectionHead: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.sm,
+    paddingHorizontal: layout.gutter,
+  },
+  sectionTitle: {
+    fontFamily: font.display,
+    fontSize: fontSize.title,
+    letterSpacing: -0.3,
+    color: colors.text,
+  },
+  sectionLink: { minHeight: minTap, justifyContent: 'center' },
+  sectionLinkText: { fontFamily: font.medium, fontSize: fontSize.body, color: colors.accent },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
   pill: {
     borderRadius: radius.pill,
-    paddingHorizontal: space.sm,
-    paddingVertical: 2,
+    paddingHorizontal: space.sm + 2,
+    paddingVertical: 3,
     alignSelf: 'flex-start',
   },
-  pillText: { fontSize: fontSize.caption, fontWeight: '600' },
-  state: { gap: space.md, padding: space.xl },
-  stateTitle: { fontSize: fontSize.title, fontWeight: '600', color: colors.text },
-  stateBody: { fontSize: fontSize.body, color: colors.textMuted, lineHeight: 22 },
-  error: { backgroundColor: colors.errorSoft },
-  errorText: { fontSize: fontSize.body, color: colors.overBudget, lineHeight: 22 },
+  pillText: { fontFamily: font.medium, fontSize: fontSize.caption },
+  state: { gap: space.md, padding: space.xl, alignItems: 'stretch' },
+  stateTitle: {
+    fontFamily: font.display,
+    fontSize: fontSize.title,
+    letterSpacing: -0.3,
+    color: colors.text,
+  },
+  stateBody: {
+    fontFamily: font.regular,
+    fontSize: fontSize.body,
+    color: colors.textMuted,
+    lineHeight: 22,
+  },
+  error: { backgroundColor: colors.errorSoft, boxShadow: 'none' },
+  errorText: {
+    fontFamily: font.regular,
+    fontSize: fontSize.body,
+    color: colors.overBudget,
+    lineHeight: 22,
+  },
   listSkeleton: { gap: space.lg, padding: space.lg },
   skeletonRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   skeletonText: { flex: 1, gap: space.sm },

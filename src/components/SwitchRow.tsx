@@ -1,7 +1,7 @@
 import { Switch, Text, View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme/theme';
-import { fontSize, minTap, space } from '@/theme/tokens';
+import { font, fontSize, minTap, space } from '@/theme/tokens';
 
 /** A setting with a switch. */
 export function SwitchRow({
@@ -48,7 +48,7 @@ export function SwitchRow({
 const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: minTap + 4 },
   text: { flex: 1, gap: 2 },
-  label: { fontSize: fontSize.body, color: colors.text },
-  detail: { fontSize: fontSize.caption, color: colors.textMuted },
+  label: { fontFamily: font.regular, fontSize: fontSize.body, color: colors.text },
+  detail: { fontFamily: font.regular, fontSize: fontSize.caption, color: colors.textMuted },
   switch: { height: 28, justifyContent: 'flex-start', overflow: 'visible' },
 }));

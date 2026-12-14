@@ -1,7 +1,7 @@
 import { FlashList } from '@shopify/flash-list';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useMemo } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DayHeader } from '@/components/DayHeader';
@@ -11,9 +11,10 @@ import { EmptyState, ErrorState, ListSkeleton } from '@/components/ui';
 import { bankName } from '@/features/accounts/banks';
 import { useAccountOverview } from '@/features/accounts/queries';
 import { useAnyHidden } from '@/features/transactions/hide';
-import { type FeedItem, groupByDay, searchPattern } from '@/features/transactions/model';
+import { type FeedItem, groupByDay } from '@/features/transactions/model';
 import { monthFilter, showMonth, useShownMonth } from '@/features/transactions/month';
 import { EarlierButton, MonthBar } from '@/features/transactions/MonthBar';
+import { SearchField, useSearch } from '@/features/transactions/Search';
 import {
   useFirstMonth,
   usePocketOptions,
@@ -21,35 +22,33 @@ import {
 } from '@/features/transactions/queries';
 import { useRefresh } from '@/features/sync/useSync';
 import { monthLabel, monthOf, shiftMonth } from '@/lib/month';
-import { makeStyles, useTheme } from '@/theme/theme';
-import { fontSize, minTap, radius, space } from '@/theme/tokens';
-import { Icon } from '@/components/Icon';
-
-function useDebounced<T>(value: T, ms: number): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(value), ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return debounced;
-}
+import { makeStyles } from '@/theme/theme';
+import { font, fontSize, layout, maxFontScale, minTap, radius, space } from '@/theme/tokens';
 
 const SCOPE = 'transactions';
 
 export default function TransactionsScreen() {
-  const { colors } = useTheme();
   const styles = useStyles();
 
-  const params = useLocalSearchParams<{ account?: string; pocket?: string }>();
+  const params = useLocalSearchParams<{ account?: string; pocket?: string; q?: string }>();
   const accountId = params.account || null;
   const pocketId = params.pocket || null;
-  const [search, setSearch] = useState('');
-  const debouncedSearch = useDebounced(search, 300);
+  const {
+    text: search,
+    setText: setSearch,
+    query: debouncedSearch,
+    searching,
+  } = useSearch(params.q ?? '');
+  // Home's search hands over what was typed there.
+  useEffect(() => {
+    if (params.q === undefined) return;
+    setSearch(params.q);
+    router.setParams({ q: undefined });
+  }, [params.q, setSearch]);
 
   // A search looks through everything; otherwise one month at a time.
   const shown = useShownMonth(SCOPE);
   const first = useFirstMonth() ?? monthOf(new Date());
-  const searching = !!searchPattern(debouncedSearch);
   const { month, earlier } = monthFilter(searching ? 'all' : shown, first);
 
   const feed = useTransactionFeed({ search: debouncedSearch, accountId, pocketId, month });
@@ -74,25 +73,13 @@ export default function TransactionsScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']} testID="transactions-screen">
       <ScreenTitle title="Transactions" />
-      <View style={styles.searchBox}>
-        <Icon
-          name={{ ios: 'magnifyingglass', android: 'search' }}
-          tintColor={colors.textMuted}
-          size={18}
-        />
-        <TextInput
-          testID="transactions-search"
-          value={search}
-          onChangeText={setSearch}
-          placeholder="Search"
-          placeholderTextColor={colors.textMuted}
-          accessibilityLabel="Search transactions"
-          returnKeyType="search"
-          autoCorrect={false}
-          clearButtonMode="while-editing"
-          style={styles.searchInput}
-        />
-      </View>
+      <SearchField
+        value={search}
+        onChangeText={setSearch}
+        label="Search transactions"
+        testID="transactions-search"
+        style={styles.search}
+      />
 
       <MonthBar
         scope={SCOPE}
@@ -254,7 +241,11 @@ function Chip({
       accessibilityState={{ selected }}
       accessibilityLabel={`Filter: ${label}`}
       style={[styles.chip, selected && styles.chipSelected]}>
-      <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text>
+      <Text
+        style={[styles.chipText, selected && styles.chipTextSelected]}
+        maxFontSizeMultiplier={maxFontScale.display}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -262,32 +253,19 @@ function Chip({
 const useStyles = makeStyles((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   pad: { padding: space.lg },
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    marginHorizontal: space.lg,
-    paddingHorizontal: space.md,
-    minHeight: minTap,
-    borderRadius: radius.row,
-    backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-  },
-  searchInput: { flex: 1, fontSize: fontSize.body, color: colors.text, paddingVertical: space.sm },
+  search: { marginHorizontal: layout.gutter },
   chipBar: { flexGrow: 0 },
-  chips: { paddingHorizontal: space.lg, paddingVertical: space.md, gap: space.sm },
+  chips: { paddingHorizontal: layout.gutter, paddingVertical: space.md, gap: space.sm },
   chip: {
-    minHeight: minTap,
+    minHeight: minTap - 4,
     justifyContent: 'center',
     paddingHorizontal: space.lg,
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    boxShadow: colors.cardShadow,
   },
-  chipSelected: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
-  chipText: { fontSize: fontSize.caption, color: colors.text, fontWeight: '600' },
-  chipTextSelected: { color: colors.onAccent },
+  chipSelected: { backgroundColor: colors.text, boxShadow: 'none' },
+  chipText: { fontFamily: font.medium, fontSize: fontSize.caption, color: colors.text },
+  chipTextSelected: { color: colors.background },
   footer: { minHeight: space.xxl, padding: space.lg },
 }));

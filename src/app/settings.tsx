@@ -8,7 +8,7 @@ import { ReminderSwitch } from '@/features/accounts/ReminderSwitch';
 import { clearReminders } from '@/features/accounts/useReminders';
 import { getSupabase } from '@/lib/supabase';
 import { makeStyles } from '@/theme/theme';
-import { fontSize, space } from '@/theme/tokens';
+import { font, fontSize, layout, space } from '@/theme/tokens';
 
 /** Reminders, hidden transactions and sign out. */
 export default function SettingsScreen() {
@@ -62,6 +62,6 @@ export default function SettingsScreen() {
 
 const useStyles = makeStyles((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
-  content: { padding: space.xl, gap: space.lg },
-  error: { fontSize: fontSize.body, color: colors.overBudget },
+  content: { padding: layout.gutter, gap: space.md },
+  error: { fontFamily: font.regular, fontSize: fontSize.body, color: colors.overBudget },
 }));

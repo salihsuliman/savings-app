@@ -3,7 +3,6 @@ import { router } from 'expo-router';
 import {
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   type TextInputProps,
@@ -13,7 +12,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { POCKET_COLORS, POCKET_EMOJI } from '@/features/pockets/model';
 import { makeStyles, useTheme } from '@/theme/theme';
-import { fontSize, maxFontScale, minTap, type PocketColor, radius, space } from '@/theme/tokens';
+import {
+  font,
+  fontSize,
+  layout,
+  maxFontScale,
+  minTap,
+  type PocketColor,
+  radius,
+  space,
+} from '@/theme/tokens';
 import { Icon } from './Icon';
 
 /** A modal screen with a title and a close button. */
@@ -167,9 +175,20 @@ export function ColorPicker({
 
 const useStyles = makeStyles((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
-  content: { padding: space.lg, gap: space.xl, paddingBottom: space.xxl * 2 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  title: { flex: 1, fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
+  content: {
+    paddingHorizontal: layout.gutter,
+    paddingTop: space.lg,
+    gap: space.xl,
+    paddingBottom: space.xxl * 2,
+  },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.sm },
+  title: {
+    fontFamily: font.display,
+    flex: 1,
+    fontSize: fontSize.heading,
+    letterSpacing: -0.6,
+    color: colors.text,
+  },
   close: {
     minWidth: minTap,
     minHeight: minTap,
@@ -179,13 +198,18 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surfaceMuted,
   },
   field: { gap: space.sm },
-  label: { fontSize: fontSize.body, fontWeight: '600', color: colors.text },
+  label: {
+    fontFamily: font.medium,
+    fontSize: fontSize.caption,
+    color: colors.textMuted,
+    marginLeft: space.xs,
+  },
   input: {
-    minHeight: minTap + 4,
-    borderRadius: radius.row,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: colors.border,
+    fontFamily: font.regular,
+    minHeight: minTap + 8,
+    borderRadius: radius.input,
     backgroundColor: colors.surface,
+    boxShadow: colors.cardShadow,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
     fontSize: fontSize.body,
@@ -196,14 +220,15 @@ const useStyles = makeStyles((colors) => ({
   choice: {
     width: minTap + 4,
     height: minTap + 4,
-    borderRadius: radius.row,
+    borderRadius: radius.pill,
     borderWidth: 2,
     borderColor: 'transparent',
     backgroundColor: colors.surface,
+    boxShadow: colors.cardShadow,
     alignItems: 'center',
     justifyContent: 'center',
   },
   choiceSelected: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
-  emoji: { fontSize: 24 },
-  error: { fontSize: fontSize.body, color: colors.overBudget },
+  emoji: { fontFamily: font.regular, fontSize: 24 },
+  error: { fontFamily: font.regular, fontSize: fontSize.body, color: colors.overBudget },
 }));

@@ -14,6 +14,12 @@ tags:
     visible:
       id: 'tx-row-.*'
     timeout: 15000
+# At very large text the first row can sit under the tab bar: bring it to the middle.
+- scrollUntilVisible:
+    element:
+      id: 'tx-row-.*'
+    direction: DOWN
+    centerElement: true
 - tapOn:
     id: 'tx-row-.*'
     index: 0
@@ -106,5 +112,8 @@ tags:
     element:
       id: 'home-customise'
     direction: DOWN
+    centerElement: true
+    # Home is long at the largest text size.
+    timeout: 60000
 - assertNotVisible:
     id: 'home-see-all'

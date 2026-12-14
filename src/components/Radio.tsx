@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme/theme';
-import { fontSize, minTap, radius, space } from '@/theme/tokens';
+import { font, fontSize, minTap, radius, space } from '@/theme/tokens';
 import { Icon } from './Icon';
 
 /** One option in a set. The selected one has a tick as well as a colour. */
@@ -52,17 +52,18 @@ const useStyles = makeStyles((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    minHeight: minTap + 8,
+    minHeight: minTap + 12,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
     borderRadius: radius.row,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
     backgroundColor: colors.surface,
+    boxShadow: colors.cardShadow,
   },
-  selected: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
+  selected: { borderColor: colors.accent, backgroundColor: colors.accentSoft, boxShadow: 'none' },
   pressed: { opacity: 0.8 },
   text: { flex: 1, gap: 2 },
-  label: { fontSize: fontSize.body, fontWeight: '600', color: colors.text },
-  detail: { fontSize: fontSize.caption, color: colors.textMuted },
+  label: { fontFamily: font.medium, fontSize: fontSize.body, color: colors.text },
+  detail: { fontFamily: font.regular, fontSize: fontSize.caption, color: colors.textMuted },
 }));

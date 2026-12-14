@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AccountCard } from '@/components/AccountCard';
@@ -7,9 +7,24 @@ import { Button } from '@/components/Button';
 import { Money } from '@/components/Money';
 import { PocketGrid } from '@/components/PocketGrid';
 import { SavingsCard } from '@/components/SavingsCard';
-import { CustomiseButton, ScreenTitle, SettingsButton, SyncNotice } from '@/components/Screen';
+import {
+  CustomiseButton,
+  HeaderButtons,
+  ScreenTitle,
+  SettingsButton,
+  SyncNotice,
+} from '@/components/Screen';
 import { TransactionRow } from '@/components/TransactionRow';
-import { EmptyState, ErrorState, ListSkeleton, ProgressBar, Skeleton } from '@/components/ui';
+import {
+  Card,
+  Divider,
+  EmptyState,
+  ErrorState,
+  ListSkeleton,
+  ProgressBar,
+  Section,
+  Skeleton,
+} from '@/components/ui';
 import { RenewalBanner } from '@/features/accounts/RenewalBanner';
 import { useAccountOverview } from '@/features/accounts/queries';
 import { homeNumbers, spentCaption } from '@/features/home/model';
@@ -21,6 +36,7 @@ import { withProgress } from '@/features/savings/model';
 import { useBuckets, useSavingsSummary } from '@/features/savings/queries';
 import { monthFilter, showMonth, useShownMonth } from '@/features/transactions/month';
 import { EarlierButton, MonthBar } from '@/features/transactions/MonthBar';
+import { SearchField, useSearch } from '@/features/transactions/Search';
 import { useFirstMonth, useRecentTransactions } from '@/features/transactions/queries';
 import { monthLabel, monthOf } from '@/lib/month';
 import { useRefresh } from '@/features/sync/useSync';
@@ -32,7 +48,7 @@ import {
   toPence,
 } from '@/lib/format';
 import { makeStyles, useTheme } from '@/theme/theme';
-import { fontSize, minTap, radius, space } from '@/theme/tokens';
+import { font, fontSize, layout, radius, space } from '@/theme/tokens';
 
 const SCOPE = 'home';
 
@@ -51,7 +67,17 @@ export default function HomeScreen() {
   const recentMonth = useShownMonth(SCOPE);
   const first = useFirstMonth() ?? monthOf(new Date());
   const { month, earlier } = monthFilter(recentMonth, first);
-  const recent = useRecentTransactions(6, month);
+  // A search looks through every month and shows the best few; See all has the rest.
+  const search = useSearch();
+  const recentLimit = search.searching ? 8 : 6;
+  const recent = useRecentTransactions(recentLimit, search.searching ? null : month, search.query);
+  const seeAll = () => {
+    showMonth('transactions', recentMonth);
+    router.push({
+      pathname: '/transactions',
+      params: search.searching ? { q: search.query } : {},
+    });
+  };
   const refresh = useRefresh();
 
   const openTransaction = (id: string) =>
@@ -72,6 +98,10 @@ export default function HomeScreen() {
     <SafeAreaView style={styles.safe} edges={['top']} testID="home-screen">
       <ScrollView
         contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        // iOS: keep the search field above the keyboard.
+        automaticallyAdjustKeyboardInsets
         refreshControl={
           <RefreshControl
             refreshing={refresh.refreshing}
@@ -82,12 +112,13 @@ export default function HomeScreen() {
         }
         testID="home-scroll">
         <ScreenTitle
-          title="Home"
+          eyebrow={todayLabel()}
+          title={greeting()}
           right={
-            <View style={styles.buttons}>
+            <HeaderButtons>
               <CustomiseButton />
               <SettingsButton />
-            </View>
+            </HeaderButtons>
           }
         />
         <SyncNotice message={refresh.message} onDismiss={refresh.dismiss} />
@@ -138,22 +169,17 @@ export default function HomeScreen() {
           shown('pockets') &&
           pockets &&
           summary.data && (
-            <View style={styles.section} testID="home-pockets">
-              <View style={styles.sectionHead}>
-                <Text style={styles.sectionTitle} accessibilityRole="header">
-                  Pockets
-                </Text>
-                <Pressable
-                  onPress={() => router.push(hasOwnPockets ? '/pockets' : '/pocket-form')}
-                  accessibilityRole="button"
-                  accessibilityLabel={hasOwnPockets ? 'See all pockets' : 'New pocket'}
-                  testID="home-pockets-link"
-                  style={styles.link}>
-                  <Text style={styles.linkText}>{hasOwnPockets ? 'See all' : 'New pocket'}</Text>
-                </Pressable>
-              </View>
+            <Section
+              title="Pockets"
+              testID="home-pockets"
+              action={{
+                label: hasOwnPockets ? 'See all' : 'New pocket',
+                accessibilityLabel: hasOwnPockets ? 'See all pockets' : 'New pocket',
+                onPress: () => router.push(hasOwnPockets ? '/pockets' : '/pocket-form'),
+                testID: 'home-pockets-link',
+              }}>
               <PocketGrid pockets={withSpend(pockets, summary.data)} onPress={openPocket} />
-            </View>
+            </Section>
           )}
 
         {!loading &&
@@ -162,73 +188,86 @@ export default function HomeScreen() {
           buckets &&
           buckets.length > 0 &&
           savings.data && (
-            <View style={styles.section} testID="home-savings">
-              <View style={styles.sectionHead}>
-                <Text style={styles.sectionTitle} accessibilityRole="header">
-                  Savings
-                </Text>
-              </View>
+            <Section title="Savings" testID="home-savings">
               <View style={[styles.pad, styles.savings]}>
                 {withProgress(buckets, savings.data).map((b) => (
                   <SavingsCard key={b.id} bucket={b} onPress={openBucket} />
                 ))}
               </View>
-            </View>
+            </Section>
           )}
 
         {!loading && !failed && accounts.data.length > 0 && shown('recent') && (
-          <View style={styles.section}>
-            <View style={styles.sectionHead}>
-              <Text style={styles.sectionTitle} accessibilityRole="header">
-                Recent
-              </Text>
-              <Pressable
-                onPress={() => {
-                  // Carry the month over, so "all" is all of what's being looked at.
-                  showMonth('transactions', recentMonth);
-                  router.push('/transactions');
-                }}
-                accessibilityRole="button"
-                accessibilityLabel="See all transactions"
-                testID="home-see-all"
-                style={styles.link}>
-                <Text style={styles.linkText}>See all</Text>
-              </Pressable>
+          <Section
+            title="Recent"
+            action={{
+              label: 'See all',
+              accessibilityLabel: 'See all transactions',
+              // Carry the month and search over, so "all" is all of what's being looked at.
+              onPress: seeAll,
+              testID: 'home-see-all',
+            }}>
+            <View style={[styles.pad, styles.recentTools]}>
+              <SearchField
+                value={search.text}
+                onChangeText={search.setText}
+                label="Search transactions"
+                testID="home-search"
+              />
+              <MonthBar
+                scope={SCOPE}
+                month={recentMonth}
+                first={first}
+                searching={search.searching}
+                margin={false}
+              />
             </View>
             <View style={styles.pad}>
-              <MonthBar scope={SCOPE} month={recentMonth} first={first} margin={false} />
-            </View>
-            <View style={styles.listCard}>
-              {recent.isPending ? (
-                <ListSkeleton rows={4} />
-              ) : recent.isError ? (
-                <ErrorState
-                  message="Couldn't load recent transactions."
-                  onRetry={() => recent.refetch()}
-                  testID="home-recent-error"
-                />
-              ) : recent.data.length === 0 ? (
-                <View style={styles.none}>
-                  <Text style={styles.muted}>
-                    {month ? `Nothing in ${monthLabel(month)}.` : 'No transactions yet.'}
-                  </Text>
-                  {earlier && <EarlierButton scope={SCOPE} earlier={earlier} />}
-                </View>
-              ) : (
-                recent.data.map((tx, i) => (
-                  <View key={tx.id} style={i > 0 ? styles.divider : undefined}>
-                    <TransactionRow tx={tx} onPress={openTransaction} />
+              <Card flush>
+                {recent.isPending ? (
+                  <ListSkeleton rows={4} />
+                ) : recent.isError ? (
+                  <ErrorState
+                    message="Couldn't load recent transactions."
+                    onRetry={() => recent.refetch()}
+                    testID="home-recent-error"
+                  />
+                ) : recent.data.length === 0 && search.searching ? (
+                  <View style={styles.none} testID="home-no-results">
+                    <Text style={styles.muted}>No matching transactions.</Text>
                   </View>
-                ))
+                ) : recent.data.length === 0 ? (
+                  <View style={styles.none}>
+                    <Text style={styles.muted}>
+                      {month ? `Nothing in ${monthLabel(month)}.` : 'No transactions yet.'}
+                    </Text>
+                    {earlier && <EarlierButton scope={SCOPE} earlier={earlier} />}
+                  </View>
+                ) : (
+                  recent.data.map((tx, i) => (
+                    <View key={tx.id}>
+                      {i > 0 && <Divider inset={space.lg + 52} />}
+                      <TransactionRow tx={tx} onPress={openTransaction} compact />
+                    </View>
+                  ))
+                )}
+              </Card>
+              {search.searching && recent.data?.length === recentLimit && (
+                <Button
+                  label="See all results"
+                  variant="plain"
+                  onPress={seeAll}
+                  testID="home-search-all"
+                />
               )}
             </View>
-          </View>
+          </Section>
         )}
         {!loading && !failed && accounts.data.length > 0 && (
           <View style={styles.pad}>
             <Button
               label="Customise Home"
-              variant="secondary"
+              variant="plain"
               onPress={() => router.push('/customise-home')}
               testID="home-customise"
             />
@@ -269,12 +308,28 @@ function HomeContent({
   const dayWord = days === 1 ? 'day' : 'days';
   const periodWord = periodStartDay === 1 ? 'this month' : 'this period';
 
+  const budgetLine =
+    n.budgetPence !== null && n.leftPence !== null
+      ? {
+          text:
+            n.leftPence < 0
+              ? `${formatMoneyShort(-n.leftPence)} over budget`
+              : `${formatMoneyShort(n.leftPence)} left`,
+          a11y:
+            n.leftPence < 0
+              ? `${moneyLabel(-n.leftPence)} over budget, ${days} ${dayWord} left`
+              : `${moneyLabel(n.leftPence)} left for ${days} ${dayWord}`,
+          used: (n.budgetPence - n.leftPence) / n.budgetPence,
+          over: n.leftPence < 0,
+        }
+      : null;
+
   return (
     <>
       <View style={styles.headline} testID="home-headline">
         {shown('balance') && n.balanceAccounts > 0 && (
           <>
-            <Text style={styles.muted}>Total balance</Text>
+            <Text style={styles.label}>Total balance</Text>
             <Money
               pence={n.balancePence}
               currency={n.currency}
@@ -286,30 +341,6 @@ function HomeContent({
               {updated ? ` · updated ${updated}` : ''}
             </Text>
           </>
-        )}
-        {n.budgetPence !== null && n.leftPence !== null ? (
-          <View style={styles.budget} testID="home-budget">
-            <Text
-              style={[styles.budgetText, n.leftPence < 0 && { color: colors.overBudget }]}
-              accessibilityLabel={
-                n.leftPence < 0
-                  ? `${moneyLabel(-n.leftPence)} over budget, ${days} ${dayWord} left`
-                  : `${moneyLabel(n.leftPence)} left for ${days} ${dayWord}`
-              }>
-              {n.leftPence < 0
-                ? `${formatMoneyShort(-n.leftPence)} over budget · ${days} ${dayWord} left`
-                : `${formatMoneyShort(n.leftPence)} left for ${days} ${dayWord}`}
-            </Text>
-            <ProgressBar
-              value={(n.budgetPence - n.leftPence) / n.budgetPence}
-              over={n.leftPence < 0}
-              label="Budget used this period"
-            />
-          </View>
-        ) : (
-          <Text style={styles.muted}>
-            {days} {dayWord} left {periodWord}
-          </Text>
         )}
       </View>
 
@@ -326,27 +357,70 @@ function HomeContent({
         </ScrollView>
       )}
 
-      {shown('spent') && (
+      {(shown('spent') || budgetLine) && (
         <View style={styles.pad}>
-          <View style={styles.overview} testID="home-overview">
-            <Text style={styles.overviewLabel}>You spent {periodWord}</Text>
-            {spent === undefined ? (
-              <Text style={styles.overviewLabel}>Adding it up…</Text>
-            ) : (
-              <Money
-                pence={toPence(spent)}
-                currency={n.currency}
-                size="heading"
-                tone="onColor"
-                testID="home-spent"
-              />
+          <Card style={styles.month} testID="home-overview">
+            {shown('spent') && (
+              <View style={styles.monthTop}>
+                <Text style={styles.label}>Spent {periodWord}</Text>
+                {spent === undefined ? (
+                  <Skeleton width={140} height={34} />
+                ) : (
+                  <Money
+                    pence={toPence(spent)}
+                    currency={n.currency}
+                    size="heading"
+                    testID="home-spent"
+                  />
+                )}
+                <Text style={styles.muted}>{spentCaption(leftOut)}</Text>
+              </View>
             )}
-            <Text style={styles.overviewLabel}>{spentCaption(leftOut)}</Text>
-          </View>
+            {budgetLine ? (
+              <View style={styles.budget} testID="home-budget">
+                <View style={styles.budgetRow}>
+                  <Text
+                    style={[styles.budgetText, budgetLine.over && { color: colors.overBudget }]}
+                    accessibilityLabel={budgetLine.a11y}>
+                    {budgetLine.text}
+                  </Text>
+                  <Text style={styles.muted}>
+                    {days} {dayWord} to go
+                  </Text>
+                </View>
+                <ProgressBar
+                  value={budgetLine.used}
+                  over={budgetLine.over}
+                  label="Budget used this period"
+                />
+              </View>
+            ) : (
+              <Text style={styles.muted}>
+                {days} {dayWord} left {periodWord}
+              </Text>
+            )}
+          </Card>
         </View>
       )}
     </>
   );
+}
+
+/** "Good morning" and so on, by the phone's clock. */
+function greeting(now = new Date()) {
+  const h = now.getHours();
+  return h < 5
+    ? 'Good evening'
+    : h < 12
+      ? 'Good morning'
+      : h < 18
+        ? 'Good afternoon'
+        : 'Good evening';
+}
+
+/** "Friday 13 December". */
+function todayLabel(now = new Date()) {
+  return now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
 function HomeSkeleton() {
@@ -367,40 +441,24 @@ function HomeSkeleton() {
 
 const useStyles = makeStyles((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
-  content: { paddingBottom: space.xxl, gap: space.lg },
-  pad: { paddingHorizontal: space.lg },
-  buttons: { flexDirection: 'row' },
-  headline: { paddingHorizontal: space.lg, gap: space.xs },
-  muted: { fontSize: fontSize.body, color: colors.textMuted },
-  budget: { gap: space.sm, marginTop: space.sm },
-  budgetText: { fontSize: fontSize.body, color: colors.text, fontWeight: '600' },
-  cards: { paddingHorizontal: space.lg, gap: space.md },
-  overview: {
-    borderRadius: radius.card,
-    padding: space.xl,
-    gap: space.xs,
-    backgroundColor: colors.accentFill,
-    experimental_backgroundImage: 'linear-gradient(135deg, #3D5AFE 0%, #4A2FD6 100%)',
-  },
-  overviewLabel: { fontSize: fontSize.body, color: colors.onAccent },
-  section: { gap: space.sm },
-  savings: { gap: space.md },
-  sectionHead: {
+  content: { paddingBottom: space.xxl * 2, gap: layout.section },
+  pad: { paddingHorizontal: layout.gutter },
+  recentTools: { gap: space.sm },
+  headline: { paddingHorizontal: layout.gutter, gap: 2 },
+  label: { fontFamily: font.medium, fontSize: fontSize.caption + 1, color: colors.textMuted },
+  muted: { fontFamily: font.regular, fontSize: fontSize.caption + 1, color: colors.textMuted },
+  cards: { paddingHorizontal: layout.gutter, gap: space.md, paddingVertical: 4 },
+  month: { gap: space.lg },
+  monthTop: { gap: 2 },
+  budget: { gap: space.sm },
+  budgetRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: space.lg,
+    alignItems: 'baseline',
+    gap: space.sm,
   },
-  sectionTitle: { fontSize: fontSize.title, fontWeight: '700', color: colors.text },
-  link: { minHeight: minTap, justifyContent: 'center', paddingHorizontal: space.sm },
-  linkText: { fontSize: fontSize.body, color: colors.accent, fontWeight: '600' },
+  budgetText: { fontFamily: font.semibold, fontSize: fontSize.body, color: colors.text },
+  savings: { gap: space.md },
   none: { padding: space.lg, gap: space.md },
-  listCard: {
-    marginHorizontal: space.lg,
-    borderRadius: radius.card,
-    backgroundColor: colors.surface,
-    overflow: 'hidden',
-  },
-  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
 }));

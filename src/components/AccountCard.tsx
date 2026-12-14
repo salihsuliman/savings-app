@@ -1,27 +1,32 @@
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { bankColor, bankName } from '@/features/accounts/banks';
+import { bankColor, bankForeground, bankName } from '@/features/accounts/banks';
 import type { AccountOverview } from '@/features/accounts/queries';
 import { moneyLabel, relativeTime, toPence } from '@/lib/format';
-import { makeStyles } from '@/theme/theme';
-import { fontSize, radius, space } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme/theme';
+import { font, fontSize, radius, space } from '@/theme/tokens';
 
 import { BankLogo } from './BankLogo';
 import { Money } from './Money';
+import { Tappable } from './Tappable';
 
 type Props = { account: AccountOverview; onPress: (id: string) => void };
 
 /**
- * A card in the bank's colour. Current and savings accounts show their balance; credit
- * cards show what was spent this period instead.
+ * A card in the colour of the bank's own logo, so the logo melts into it. Current and savings
+ * accounts show their balance; credit cards show what was spent this period instead.
  */
 export function AccountCard({ account, onPress }: Props) {
+  const { colors } = useTheme();
   const styles = useStyles();
 
   const card = account.kind === 'credit_card';
   const pence = card ? toPence(account.spent_this_period) : toPence(account.balance);
   const updated = relativeTime(account.balance_fetched_at);
   const noBalance = !card && account.balance === null;
+  const bg = bankColor(account.institution);
+  const fg = bankForeground(account.institution);
+  const white = bg.toUpperCase() === '#FFFFFF';
   const a11y = [
     `${bankName(account.institution)} ${account.name}`,
     account.hide_amount
@@ -37,50 +42,56 @@ export function AccountCard({ account, onPress }: Props) {
     .join(', ');
 
   return (
-    <Pressable
+    <Tappable
       testID={`account-card-${account.id}`}
       accessibilityRole="button"
       accessibilityLabel={a11y}
       accessibilityHint="Shows this account's transactions"
       onPress={() => onPress(account.id)}
-      style={({ pressed }) => [
+      style={[
         styles.card,
-        { backgroundColor: bankColor(account.institution) },
-        pressed && styles.pressed,
+        { backgroundColor: bg },
+        white && { borderWidth: 1, borderColor: colors.border },
       ]}>
-      <BankLogo institution={account.institution} size={40} />
-      <Text style={styles.name}>{account.name}</Text>
-      <View style={styles.amount}>
-        {card && <Text style={styles.caption}>Spent this period</Text>}
+      <BankLogo institution={account.institution} size={40} bare />
+      <View style={styles.bottom}>
+        <Text style={[styles.name, { color: fg }]} numberOfLines={1}>
+          {account.name}
+        </Text>
         {account.hide_amount ? (
-          <Text style={styles.caption}>Amount hidden</Text>
+          <Text style={[styles.caption, { color: fg }]}>Amount hidden</Text>
         ) : noBalance ? (
-          <Text style={styles.caption}>Balance not available yet</Text>
+          <Text style={[styles.caption, { color: fg }]}>Balance not available yet</Text>
         ) : (
           <Money
             pence={pence}
             currency={account.currency}
             size="title"
-            tone="onColor"
+            style={{ color: fg }}
             signMode={card ? 'never' : 'negative-only'}
           />
         )}
+        <Text style={[styles.caption, { color: fg }]} numberOfLines={1}>
+          {[card ? 'Spent this month' : null, updated ? `Updated ${updated}` : null]
+            .filter(Boolean)
+            .join(' · ')}
+        </Text>
       </View>
-      {updated && <Text style={styles.caption}>Updated {updated}</Text>}
-    </Pressable>
+    </Tappable>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
   card: {
-    width: 220,
-    minHeight: 160,
+    width: 208,
+    minHeight: 148,
     borderRadius: radius.card,
     padding: space.lg,
-    gap: space.sm,
+    gap: space.md,
+    justifyContent: 'space-between',
+    boxShadow: colors.cardShadow,
   },
-  pressed: { opacity: 0.85 },
-  name: { fontSize: fontSize.body, fontWeight: '600', color: colors.onAccent },
-  amount: { gap: 2, marginTop: 'auto' },
-  caption: { fontSize: fontSize.caption, color: colors.onAccent, opacity: 0.92 },
+  bottom: { gap: 2 },
+  name: { fontFamily: font.medium, fontSize: fontSize.caption + 1 },
+  caption: { fontFamily: font.regular, fontSize: fontSize.small + 1 },
 }));

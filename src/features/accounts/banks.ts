@@ -23,14 +23,31 @@ export const bankLogos: Record<BankKey, ImageSourcePropType> = {
   monzo: require('../../../assets/banks/monzo.png'),
 };
 
-/** Brand colours for card backgrounds and initial badges; white text passes AA on each. */
+/**
+ * Card colours taken from the logo files themselves (their background), so a logo sits on its
+ * card without a visible edge.
+ */
 export const bankColors: Record<BankKey, string> = {
-  amex: '#006FCF',
-  lloyds: '#006A4D',
-  hsbc: '#DB0011',
-  monzo: '#14233C',
+  amex: '#006CB8',
+  lloyds: '#12B779',
+  hsbc: '#FFFFFF',
+  monzo: '#FF4F42',
 };
 export const fallbackBankColor = '#3A3F4B';
+
+/** Text on a bank's card: whichever of near-black or white reads better on it. */
+export const bankForegrounds: Record<BankKey, string> = {
+  amex: '#FFFFFF',
+  lloyds: '#0B0B0F',
+  hsbc: '#0B0B0F',
+  monzo: '#0B0B0F',
+};
+const fallbackBankForeground = '#FFFFFF';
+
+export function bankForeground(institution: string | null | undefined) {
+  const key = bankKey(institution);
+  return key ? bankForegrounds[key] : fallbackBankForeground;
+}
 
 export function bankColor(institution: string | null | undefined) {
   const key = bankKey(institution);

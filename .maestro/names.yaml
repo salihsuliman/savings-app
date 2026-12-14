@@ -14,6 +14,12 @@ tags:
     visible:
       id: 'tx-row-.*'
     timeout: 15000
+# At very large text the first row can sit under the tab bar: bring it to the middle.
+- scrollUntilVisible:
+    element:
+      id: 'tx-row-.*'
+    direction: DOWN
+    centerElement: true
 - tapOn:
     id: 'tx-row-.*'
     index: 0
@@ -25,6 +31,8 @@ tags:
     id: 'transaction-rename'
 - eraseText: 30
 - inputText: 'Commute'
+# Close the keyboard first: on a small screen the scroll would swipe across it and type.
+- pressKey: Enter
 - takeScreenshot: names-rename
 - scrollUntilVisible:
     element:

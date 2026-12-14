@@ -1,10 +1,11 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { moneyLabel } from '@/lib/format';
 import { useTheme } from '@/theme/theme';
-import { fontSize, minTap, radius, space } from '@/theme/tokens';
+import { font, fontSize, maxFontScale, minTap, radius, space } from '@/theme/tokens';
 
 import { Money } from './Money';
+import { Tappable } from './Tappable';
 import { ProgressBar } from './ui';
 
 type Props = {
@@ -36,25 +37,34 @@ export function PocketTile({ id, name, emoji, color, budgetPence, spentPence, on
     : `${name}, ${moneyLabel(spentPence)} spent`;
 
   return (
-    <Pressable
+    <Tappable
       testID={`pocket-tile-${id}`}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={a11y}
       disabled={!onPress}
       onPress={() => onPress?.(id)}
-      style={({ pressed }) => [styles.tile, { backgroundColor: c.bg }, pressed && styles.pressed]}>
-      <Text style={styles.emoji} accessible={false}>
-        {emoji ?? '•'}
+      style={[styles.tile, { backgroundColor: colors.surface, boxShadow: colors.cardShadow }]}>
+      <View style={[styles.badge, { backgroundColor: c.bg }]}>
+        <Text style={styles.emoji} accessible={false} allowFontScaling={false}>
+          {emoji ?? '•'}
+        </Text>
+      </View>
+      <Text
+        style={[styles.name, { color: colors.textMuted }]}
+        numberOfLines={2}
+        maxFontSizeMultiplier={maxFontScale.heading}>
+        {name}
       </Text>
-      <Text style={[styles.name, { color: c.fg }]}>{name}</Text>
       <View style={styles.amountLine}>
         <Money
           pence={hasBudget ? Math.abs(remaining) : spentPence}
           size="title"
           signMode="never"
-          style={{ color: over ? colors.overBudget : c.fg }}
+          style={{ color: over ? colors.overBudget : colors.text }}
         />
-        <Text style={[styles.suffix, { color: over ? colors.overBudget : c.fg }]}>
+        <Text
+          style={[styles.suffix, { color: over ? colors.overBudget : colors.textMuted }]}
+          maxFontSizeMultiplier={maxFontScale.heading}>
           {hasBudget ? (over ? 'over' : 'left') : 'spent'}
         </Text>
       </View>
@@ -67,7 +77,7 @@ export function PocketTile({ id, name, emoji, color, budgetPence, spentPence, on
           trackColor={colors.tileTrack}
         />
       )}
-    </Pressable>
+    </Tappable>
   );
 }
 
@@ -80,9 +90,22 @@ const styles = StyleSheet.create({
     padding: space.lg,
     gap: space.xs,
   },
-  pressed: { opacity: 0.85 },
-  emoji: { fontSize: 28 },
-  name: { fontSize: fontSize.body, fontWeight: '600' },
-  amountLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: space.xs },
-  suffix: { fontSize: fontSize.caption, fontWeight: '600' },
+  badge: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: space.sm,
+  },
+  emoji: { fontSize: 18 },
+  name: { fontFamily: font.medium, fontSize: fontSize.caption + 1 },
+  amountLine: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    gap: space.xs,
+    marginBottom: space.xs,
+  },
+  suffix: { fontFamily: font.medium, fontSize: fontSize.caption },
 });

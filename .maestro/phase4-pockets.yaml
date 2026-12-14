@@ -39,6 +39,12 @@ tags:
     timeout: 15000
 - tapOn:
     id: 'tab-transactions'
+# At very large text the first row can sit under the tab bar: bring it to the middle.
+- scrollUntilVisible:
+    element:
+      id: 'tx-row-.*'
+    direction: DOWN
+    centerElement: true
 - tapOn:
     id: 'tx-row-.*'
     index: 0

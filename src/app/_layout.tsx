@@ -1,11 +1,14 @@
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
+import { InterTight_500Medium, InterTight_600SemiBold } from '@expo-google-fonts/inter-tight';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
+import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AnimatedSplash, hideSplash } from '@/components/AnimatedSplash';
 import { useSession } from '@/features/auth/useSession';
 import { SetupScreen } from '@/features/setup/SetupScreen';
 import { appConfig } from '@/lib/config';
@@ -15,16 +18,23 @@ import { makeStyles, useTheme } from '@/theme/theme';
 // Expo Router shows this if any screen throws.
 export { ErrorScreen as ErrorBoundary } from '@/components/ErrorScreen';
 
-// Keep the splash screen up until there's something to show, then fade into it.
-SplashScreen.preventAutoHideAsync().catch(() => {});
-SplashScreen.setOptions({ fade: true, duration: 300 });
-const hideSplash = () => SplashScreen.hideAsync().catch(() => {});
 
 export default function RootLayout() {
+  // The splash screen covers this; if the fonts fail, the app still opens in the system font.
+  const [fontsLoaded, fontError] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    InterTight_500Medium,
+    InterTight_600SemiBold,
+  });
+  if (!fontsLoaded && !fontError) return null;
   return (
     <SafeAreaProvider>
       <StatusBar style="auto" />
       {appConfig.ok ? <App /> : <Setup missing={appConfig.missing} />}
+      {/* Keeps the splash screen up until there's something to show, then animates into it. */}
+      <AnimatedSplash />
     </SafeAreaProvider>
   );
 }

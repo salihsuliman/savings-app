@@ -17,7 +17,7 @@ import { useRefresh } from '@/features/sync/useSync';
 import { daysLeftInPeriod } from '@/lib/format';
 import { hapticTick } from '@/lib/haptics';
 import { makeStyles, useTheme } from '@/theme/theme';
-import { fontSize, minTap, radius, space } from '@/theme/tokens';
+import { font, fontSize, minTap, radius, space } from '@/theme/tokens';
 import { Icon, type IconName } from '@/components/Icon';
 
 const openPocket = (id: string) => router.push({ pathname: '/pocket/[id]', params: { id } });
@@ -293,9 +293,14 @@ const useStyles = makeStyles((colors) => ({
     paddingHorizontal: space.lg,
     minHeight: minTap,
   },
-  muted: { fontSize: fontSize.body, color: colors.textMuted, lineHeight: 22 },
+  muted: {
+    fontFamily: font.regular,
+    fontSize: fontSize.body,
+    color: colors.textMuted,
+    lineHeight: 22,
+  },
   link: { minHeight: minTap, justifyContent: 'center' },
-  linkText: { fontSize: fontSize.body, color: colors.accent, fontWeight: '600' },
+  linkText: { fontFamily: font.semibold, fontSize: fontSize.body, color: colors.accent },
   list: { paddingVertical: 0 },
   row: {
     flexDirection: 'row',
@@ -305,7 +310,7 @@ const useStyles = makeStyles((colors) => ({
     minHeight: minTap + 12,
   },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  rowName: { flex: 1, fontSize: fontSize.body, fontWeight: '600', color: colors.text },
+  rowName: { fontFamily: font.semibold, flex: 1, fontSize: fontSize.body, color: colors.text },
   icon: {
     minWidth: minTap,
     minHeight: minTap,
@@ -321,13 +326,18 @@ const useStyles = makeStyles((colors) => ({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  savingsTitle: { fontSize: fontSize.title, fontWeight: '700', color: colors.text },
+  savingsTitle: { fontFamily: font.display, fontSize: fontSize.title, color: colors.text },
   sectionTitle: {
+    fontFamily: font.display,
     fontSize: fontSize.title,
-    fontWeight: '700',
     color: colors.text,
     marginTop: space.lg,
     marginBottom: space.sm,
   },
-  error: { fontSize: fontSize.body, color: colors.overBudget, marginTop: space.sm },
+  error: {
+    fontFamily: font.regular,
+    fontSize: fontSize.body,
+    color: colors.overBudget,
+    marginTop: space.sm,
+  },
 }));

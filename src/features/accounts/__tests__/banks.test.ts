@@ -12,7 +12,7 @@ describe('banks', () => {
   it('names and colours banks, with a fallback', () => {
     expect(bankName('Lloyds Personal')).toBe('Lloyds');
     expect(bankName('Endute Sandbox Bank')).toBe('Endute Sandbox Bank');
-    expect(bankColor('American Express')).toBe('#006FCF');
+    expect(bankColor('American Express')).toBe('#006CB8');
     expect(bankColor('Somewhere Else')).toBe('#3A3F4B');
   });
   it('explains every Endute connection status', () => {

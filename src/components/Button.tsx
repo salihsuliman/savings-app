@@ -1,13 +1,16 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Text } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme/theme';
-import { fontSize, minTap, radius, space } from '@/theme/tokens';
+import { font, fontSize, minTap, radius, space } from '@/theme/tokens';
+
+import { Tappable } from './Tappable';
 
 type Props = {
   label: string;
   onPress: () => void;
   testID: string;
-  variant?: 'primary' | 'secondary';
+  /** primary: indigo. secondary: quiet grey. plain: text only. */
+  variant?: 'primary' | 'secondary' | 'plain';
   loading?: boolean;
   disabled?: boolean;
 };
@@ -15,50 +18,40 @@ type Props = {
 export function Button({ label, onPress, testID, variant = 'primary', loading, disabled }: Props) {
   const { colors } = useTheme();
   const styles = useStyles();
-
-  const primary = variant === 'primary';
   const inactive = disabled || loading;
   return (
-    <Pressable
+    <Tappable
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
       disabled={inactive}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.base,
-        primary ? styles.primary : styles.secondary,
-        (pressed || inactive) && styles.dimmed,
-      ]}>
+      style={[styles.base, styles[variant], inactive && styles.dimmed]}>
       {loading ? (
-        <ActivityIndicator color={primary ? '#fff' : colors.accent} />
+        <ActivityIndicator color={variant === 'primary' ? colors.onAccent : colors.accent} />
       ) : (
-        <Text style={[styles.label, primary ? styles.primaryLabel : styles.secondaryLabel]}>
-          {label}
-        </Text>
+        <Text style={[styles.label, styles[`${variant}Label`]]}>{label}</Text>
       )}
-    </Pressable>
+    </Tappable>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
   base: {
-    minHeight: minTap + 4,
-    borderRadius: radius.row,
-    paddingHorizontal: space.lg,
+    minHeight: minTap + 8,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.xl,
     paddingVertical: space.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
   primary: { backgroundColor: colors.accentFill },
-  secondary: {
-    backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-  },
-  dimmed: { opacity: 0.6 },
-  label: { fontSize: fontSize.body, fontWeight: '600', textAlign: 'center' },
-  primaryLabel: { color: '#fff' },
+  secondary: { backgroundColor: colors.surfaceMuted },
+  plain: { backgroundColor: 'transparent' },
+  dimmed: { opacity: 0.5 },
+  label: { fontFamily: font.semibold, fontSize: fontSize.body, textAlign: 'center' },
+  primaryLabel: { color: colors.onAccent },
   secondaryLabel: { color: colors.text },
+  plainLabel: { color: colors.accent },
 }));
